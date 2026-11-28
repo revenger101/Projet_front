@@ -5,6 +5,8 @@ définir des budgets par catégorie, planifier les dépenses à venir et recevoi
 
 Projet du module *Software Engineering 5* — Université Sésame.
 
+**Application en ligne : https://suivi-depenses-a1b2c.web.app** (Firebase Hosting)
+
 ## Stack technique
 
 | Couche | Technologie |
