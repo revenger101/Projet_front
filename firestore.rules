@@ -1,0 +1,140 @@
+rules_version = '2';
+
+// Security rules (spec section 7).
+// - Each user can only read and write under users/{their own uid}.
+// - Every write is validated: allowed fields, types and values.
+// - Anything not explicitly allowed is denied (no test mode).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function isText(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+    function isPositiveInt(value) {
+      return value is int && value > 0;
+    }
+    function isId(value) {
+      return isText(value, 1, 128);
+    }
+
+    match /users/{uid} {
+
+      // ---------- Profile: users/{uid} ----------
+      function isValidProfile() {
+        let d = incoming();
+        return d.keys().hasAll(['displayName', 'email', 'currency', 'alertThreshold', 'unusualFactor', 'alertsEnabled', 'createdAt'])
+          && d.keys().hasOnly(['displayName', 'email', 'currency', 'alertThreshold', 'unusualFactor', 'alertsEnabled', 'createdAt'])
+          && isText(d.displayName, 1, 60)
+          && d.email == request.auth.token.email
+          && d.currency in ['TND', 'EUR', 'USD']
+          && d.alertThreshold is int && d.alertThreshold >= 1 && d.alertThreshold <= 100
+          && d.unusualFactor is number && d.unusualFactor >= 1 && d.unusualFactor <= 20
+          && d.alertsEnabled is map
+          && d.alertsEnabled.keys().hasOnly(['budget_threshold', 'budget_exceeded', 'unusual', 'planned_due'])
+          && d.createdAt is timestamp;
+      }
+
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidProfile() && incoming().createdAt == request.time;
+      allow update: if isOwner(uid) && isValidProfile() && incoming().createdAt == resource.data.createdAt;
+      allow delete: if false;
+
+      // ---------- Categories ----------
+      match /categories/{categoryId} {
+        function isValidCategory() {
+          let d = incoming();
+          return d.keys().hasAll(['name', 'color', 'icon', 'isDefault'])
+            && d.keys().hasOnly(['name', 'color', 'icon', 'isDefault'])
+            && isText(d.name, 1, 40)
+            && d.color is string && d.color.matches('^#[0-9a-fA-F]{6}$')
+            && isText(d.icon, 1, 40)
+            && d.isDefault is bool;
+        }
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidCategory();
+      }
+
+      // ---------- Transactions ----------
+      // Note: we do NOT check exists(category) here. Rules allow at most 20
+      // exists()/get() calls per batch, and a CSV import batch writes up to 500
+      // documents. Checking that the category exists is done in the Angular form
+      // and the CSV validation step.
+      match /transactions/{transactionId} {
+        function isValidTransaction() {
+          let d = incoming();
+          return d.keys().hasAll(['amount', 'date', 'categoryId', 'description', 'tags', 'source', 'createdAt'])
+            && d.keys().hasOnly(['amount', 'date', 'categoryId', 'description', 'tags', 'source', 'createdAt'])
+            && isPositiveInt(d.amount)
+            && d.date is timestamp
+            && isId(d.categoryId)
+            && isText(d.description, 0, 200)
+            && d.tags is list && d.tags.size() <= 10
+            && d.source in ['manual', 'csv', 'planned']
+            && d.createdAt is timestamp;
+        }
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidTransaction() && incoming().createdAt == request.time;
+        allow update: if isOwner(uid) && isValidTransaction() && incoming().createdAt == resource.data.createdAt;
+      }
+
+      // ---------- Budgets: id = YYYYMM_categoryId ----------
+      match /budgets/{budgetId} {
+        function isValidBudget() {
+          let d = incoming();
+          return d.keys().hasAll(['month', 'categoryId', 'limit'])
+            && d.keys().hasOnly(['month', 'categoryId', 'limit'])
+            && d.month is string && d.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+            && isId(d.categoryId)
+            && isPositiveInt(d.limit)
+            // Enforces "one budget per category and per month"
+            && budgetId == d.month.replace('-', '') + '_' + d.categoryId;
+        }
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidBudget();
+      }
+
+      // ---------- Planned expenses ----------
+      match /planned/{plannedId} {
+        function isValidPlanned() {
+          let d = incoming();
+          return d.keys().hasAll(['label', 'amount', 'dueDate', 'categoryId', 'recurrence', 'status'])
+            && d.keys().hasOnly(['label', 'amount', 'dueDate', 'categoryId', 'recurrence', 'status'])
+            && isText(d.label, 1, 80)
+            && isPositiveInt(d.amount)
+            && d.dueDate is timestamp
+            && isId(d.categoryId)
+            && d.recurrence in ['none', 'monthly']
+            && d.status in ['planned', 'paid'];
+        }
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidPlanned();
+      }
+
+      // ---------- Notifications ----------
+      match /notifications/{notificationId} {
+        function isValidNotification() {
+          let d = incoming();
+          return d.keys().hasAll(['type', 'message', 'read', 'createdAt'])
+            && d.keys().hasOnly(['type', 'message', 'read', 'createdAt'])
+            && d.type in ['budget_threshold', 'budget_exceeded', 'unusual', 'planned_due']
+            && isText(d.message, 1, 300)
+            && d.read is bool
+            && d.createdAt is timestamp;
+        }
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidNotification() && incoming().createdAt == request.time;
+        // Only the "read" flag can change after creation.
+        allow update: if isOwner(uid)
+          && incoming().diff(resource.data).affectedKeys().hasOnly(['read'])
+          && incoming().read is bool;
+      }
+    }
+  }
+}
