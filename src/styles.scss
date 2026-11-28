@@ -1,0 +1,88 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$orange-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Roboto, 'Helvetica Neue', sans-serif;
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+}
+
+/* ---------- Shared utilities ---------- */
+
+.full-width {
+  width: 100%;
+}
+
+.page-title {
+  font: var(--mat-sys-headline-small);
+  margin: 0 0 24px;
+}
+
+.placeholder {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.form-error {
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-medium);
+  margin: 0 0 16px;
+}
+
+.form-success {
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-body-medium);
+}
+
+/* ---------- Auth pages (login, register, forgot password, verify email) ---------- */
+
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--mat-sys-surface-container);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  overflow: hidden;
+
+  mat-card-header {
+    margin-bottom: 16px;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+.auth-links,
+.auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
