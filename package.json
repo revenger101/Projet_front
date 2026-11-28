@@ -4,8 +4,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "emulators": "firebase emulators:start --export-on-exit=./emulator-data",
-    "emulators:saved": "firebase emulators:start --import=./emulator-data --export-on-exit",
+    "emulators": "firebase emulators:start --project demo-expense-tracker --export-on-exit=./emulator-data",
+    "emulators:saved": "firebase emulators:start --project demo-expense-tracker --import=./emulator-data --export-on-exit",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

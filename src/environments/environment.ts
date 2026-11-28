@@ -11,12 +11,12 @@ export const environment = {
   production: true,
   useEmulators: false,
   firebase: {
-    apiKey: 'REPLACE_ME',
-    authDomain: 'REPLACE_ME.firebaseapp.com',
-    projectId: 'REPLACE_ME',
-    storageBucket: 'REPLACE_ME.firebasestorage.app',
-    messagingSenderId: 'REPLACE_ME',
-    appId: 'REPLACE_ME',
+    apiKey: 'AIzaSyBojpJCHZVKjKSv-yidOEFxU0x3Btncxzg',
+    authDomain: 'suivi-depenses-a1b2c.firebaseapp.com',
+    projectId: 'suivi-depenses-a1b2c',
+    storageBucket: 'suivi-depenses-a1b2c.firebasestorage.app',
+    messagingSenderId: '785068130879',
+    appId: '1:785068130879:web:9759091348abfa6655ae8a',
   },
   emulators: {
     authUrl: '',

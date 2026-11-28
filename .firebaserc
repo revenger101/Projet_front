@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-expense-tracker"
+    "default": "suivi-depenses-a1b2c",
+    "demo": "demo-expense-tracker"
   }
 }
