@@ -1,0 +1,70 @@
+<h2 mat-dialog-title>{{ editing ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    <div class="preview">
+      <span class="category-avatar" [style.background-color]="form.controls.color.value">
+        <mat-icon>{{ form.controls.icon.value }}</mat-icon>
+      </span>
+      <span class="preview-name">{{ form.controls.name.value.trim() || 'Aperçu' }}</span>
+    </div>
+
+    <mat-form-field class="full-width">
+      <mat-label>Nom</mat-label>
+      <input matInput formControlName="name" maxlength="40" autocomplete="off" cdkFocusInitial />
+      @if (form.controls.name.hasError('required')) {
+        <mat-error>Le nom est obligatoire.</mat-error>
+      } @else if (form.controls.name.hasError('duplicate')) {
+        <mat-error>Une catégorie porte déjà ce nom.</mat-error>
+      } @else if (form.controls.name.hasError('maxlength')) {
+        <mat-error>40 caractères maximum.</mat-error>
+      }
+    </mat-form-field>
+
+    <p class="section-label" id="color-label">Couleur</p>
+    <div class="swatches" role="group" aria-labelledby="color-label">
+      @for (color of colors; track color) {
+        <button
+          type="button"
+          class="swatch"
+          [class.selected]="form.controls.color.value === color"
+          [style.background-color]="color"
+          [attr.aria-label]="'Couleur ' + color"
+          [attr.aria-pressed]="form.controls.color.value === color"
+          (click)="form.controls.color.setValue(color)"
+        ></button>
+      }
+      <label class="swatch custom" matTooltip="Couleur personnalisée">
+        <input type="color" formControlName="color" aria-label="Couleur personnalisée" />
+        <mat-icon>colorize</mat-icon>
+      </label>
+    </div>
+
+    <p class="section-label" id="icon-label">Icône</p>
+    <div class="icons" role="group" aria-labelledby="icon-label">
+      @for (icon of icons; track icon) {
+        <button
+          type="button"
+          mat-icon-button
+          [class.selected]="form.controls.icon.value === icon"
+          [attr.aria-label]="'Icône ' + icon"
+          [attr.aria-pressed]="form.controls.icon.value === icon"
+          (click)="form.controls.icon.setValue(icon)"
+        >
+          <mat-icon>{{ icon }}</mat-icon>
+        </button>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+    </button>
+  </mat-dialog-actions>
+</form>

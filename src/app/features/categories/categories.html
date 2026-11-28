@@ -1,0 +1,60 @@
+<div class="page-header">
+  <h1 class="page-title">Catégories et tags</h1>
+  <button mat-flat-button type="button" (click)="openCreate()">
+    <mat-icon>add</mat-icon>
+    Nouvelle catégorie
+  </button>
+</div>
+
+<section aria-labelledby="categories-title">
+  <h2 id="categories-title" class="section-title">Catégories</h2>
+
+  @if (!service.loaded()) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else {
+    <div class="category-grid">
+      @for (category of service.categories(); track category.id) {
+        <mat-card appearance="outlined" class="category-card">
+          <span class="category-avatar" [style.background-color]="category.color">
+            <mat-icon>{{ category.icon }}</mat-icon>
+          </span>
+          <div class="category-info">
+            <span class="category-name">{{ category.name }}</span>
+            @if (category.isDefault) {
+              <span class="category-badge">Par défaut</span>
+            }
+          </div>
+          <div class="category-actions">
+            <button
+              mat-icon-button
+              type="button"
+              matTooltip="Modifier"
+              [attr.aria-label]="'Modifier ' + category.name"
+              (click)="openEdit(category)"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              matTooltip="Supprimer"
+              [attr.aria-label]="'Supprimer ' + category.name"
+              (click)="openDelete(category)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        </mat-card>
+      } @empty {
+        <p class="placeholder">Aucune catégorie. Créez-en une pour classer vos dépenses.</p>
+      }
+    </div>
+  }
+</section>
+
+<section aria-labelledby="tags-title">
+  <h2 id="tags-title" class="section-title">Tags</h2>
+  <p class="placeholder">
+    Les tags se saisissent avec les transactions ; la liste de vos tags apparaîtra ici.
+  </p>
+</section>
