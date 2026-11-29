@@ -1,8 +1,4 @@
 :host {
-  /* Status colors: reserved for budget states, always shown with an icon + text. */
-  --status-warning: #8a5300;
-  --status-warning-fill: #e08a00;
-  --status-exceeded: var(--mat-sys-error);
   display: block;
 }
 
@@ -77,40 +73,6 @@
     color: var(--mat-sys-primary);
     font-weight: 500;
   }
-}
-
-/* ---------- Meters (same-hue track, thin bar) ---------- */
-
-.meter {
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--mat-sys-surface-container-highest);
-  overflow: hidden;
-}
-
-.meter-fill {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--mat-sys-primary);
-  transition: width 300ms ease;
-
-  &.status-warning {
-    background: var(--status-warning-fill);
-  }
-
-  &.status-exceeded {
-    background: var(--status-exceeded);
-  }
-}
-
-.status-warning {
-  color: var(--status-warning);
-}
-
-.status-exceeded {
-  color: var(--status-exceeded);
 }
 
 /* ---------- Panels ---------- */

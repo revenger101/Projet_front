@@ -48,7 +48,7 @@
         role="progressbar"
         aria-label="Budget consommé"
         aria-valuemin="0"
-        aria-valuemax="100"
+        [attr.aria-valuemax]="b.percent > 100 ? b.percent : 100"
         [attr.aria-valuenow]="b.percent"
       >
         <div class="meter-fill" [class]="'status-' + b.status" [style.width.%]="b.fill * 100"></div>
