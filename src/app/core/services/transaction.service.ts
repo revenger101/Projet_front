@@ -22,6 +22,7 @@ import { AuthService } from '../auth/auth.service';
 import { FIRESTORE } from '../firebase/firebase.providers';
 import { listenToCollection } from '../firebase/firestore-utils';
 import { Transaction } from '../models';
+import { DateRange } from '../utils/dates';
 
 /** What the transaction form produces. `amount` is already in minor units. */
 export interface TransactionInput {
@@ -99,6 +100,19 @@ export class TransactionService {
         },
         (error) => subscriber.error(error),
       ),
+    );
+  }
+
+  /**
+   * Every transaction of a period, in real time (dashboard, reports).
+   * Only a range on `date` + orderBy(date): the automatic single-field index is enough.
+   */
+  listenRange(range: DateRange): Observable<Transaction[]> {
+    const constraints: QueryConstraint[] = [];
+    if (range.from) constraints.push(where('date', '>=', Timestamp.fromDate(range.from)));
+    if (range.to) constraints.push(where('date', '<', Timestamp.fromDate(range.to)));
+    return listenToCollection<Transaction>(
+      query(this.transactionsRef(this.requireUid()), ...constraints, orderBy('date', 'desc')),
     );
   }
 

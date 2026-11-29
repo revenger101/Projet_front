@@ -1,5 +1,5 @@
 import { DocumentReference, Firestore, Query, WriteBatch, onSnapshot, writeBatch } from 'firebase/firestore';
-import { Observable } from 'rxjs';
+import { Observable, catchError, defer, map, of, startWith } from 'rxjs';
 
 /**
  * Real-time listener (onSnapshot) wrapped in an Observable.
@@ -49,6 +49,32 @@ export function listenToDoc<T>(ref: DocumentReference): Observable<T | null> {
       (error) => subscriber.error(error),
     ),
   );
+}
+
+/** State of a listener as shown by a page: loading, data, or an error message. */
+export type LoadState<T> =
+  | { status: 'loading' }
+  | { status: 'ready'; value: T }
+  | { status: 'error'; message: string };
+
+/**
+ * Wraps a listener in a LoadState: starts with 'loading', then 'ready' on every
+ * snapshot, or 'error' with a French message. `defer` creates the listener on subscribe.
+ */
+export function withLoadState<T>(source: () => Observable<T>): Observable<LoadState<T>> {
+  return defer(source).pipe(
+    map((value): LoadState<T> => ({ status: 'ready', value })),
+    catchError((error) => {
+      console.error(error);
+      return of<LoadState<T>>({ status: 'error', message: firestoreErrorMessage(error) });
+    }),
+    startWith<LoadState<T>>({ status: 'loading' }),
+  );
+}
+
+/** Value of a LoadState, or `fallback` while loading / on error. */
+export function valueOf<T>(state: LoadState<T> | undefined, fallback: T): T {
+  return state?.status === 'ready' ? state.value : fallback;
 }
 
 /** French message for a Firestore error shown in the UI. */
