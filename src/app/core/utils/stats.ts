@@ -92,6 +92,18 @@ export function budgetSummary(budgets: Budget[], totals: CategoryTotal[]): Budge
   return { limit, spent, remaining: limit - spent, ratio: limit ? spent / limit : 0 };
 }
 
+/** State of a budget: under the alert threshold, at / above it, or over 100 %. */
+export type BudgetStatus = 'ok' | 'warning' | 'exceeded';
+
+/**
+ * Budget status (spec 3.6): 'exceeded' above 100 %, 'warning' from the alert
+ * threshold (0.8 = 80 % by default), 'ok' below it.
+ */
+export function budgetStatus(ratio: number, threshold = 0.8): BudgetStatus {
+  if (ratio > 1) return 'exceeded';
+  return ratio >= threshold ? 'warning' : 'ok';
+}
+
 /** Change in percent (+12.5 = 12.5 % more). null when there is nothing to compare with. */
 export function percentChange(current: number, previous: number): number | null {
   return previous > 0 ? ((current - previous) / previous) * 100 : null;

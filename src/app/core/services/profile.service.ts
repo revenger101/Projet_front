@@ -32,4 +32,7 @@ export class ProfileService {
 
   /** Currency used to enter and display amounts (TND by default). */
   readonly currency = computed<CurrencyCode>(() => this.profile()?.currency ?? 'TND');
+
+  /** Budget alert threshold as a ratio (0.8 = 80 %, the default). */
+  readonly alertRatio = computed(() => (this.profile()?.alertThreshold ?? 80) / 100);
 }

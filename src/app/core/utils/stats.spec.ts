@@ -1,6 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 import { Budget, Transaction } from '../models';
 import {
+  budgetStatus,
   budgetSummary,
   filterByRange,
   monthlyTotals,
@@ -71,6 +72,14 @@ describe('stats', () => {
     });
     expect(budgetSummary([budget('transport', 4000)], totals)?.remaining).toBe(-1000);
     expect(budgetSummary([], totals)).toBeNull();
+  });
+
+  it('budgetStatus: threshold included, exceeded strictly above 100 %', () => {
+    expect(budgetStatus(0.79)).toBe('ok');
+    expect(budgetStatus(0.8)).toBe('warning');
+    expect(budgetStatus(1)).toBe('warning');
+    expect(budgetStatus(1.001)).toBe('exceeded');
+    expect(budgetStatus(0.5, 0.5)).toBe('warning');
   });
 
   it('sumAmounts and percentChange', () => {

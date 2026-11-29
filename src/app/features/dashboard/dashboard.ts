@@ -33,6 +33,8 @@ import {
   startOfMonth,
 } from '../../core/utils/dates';
 import {
+  BudgetStatus,
+  budgetStatus,
   budgetSummary,
   filterByRange,
   monthlyTotals,
@@ -54,8 +56,6 @@ const TOP_COUNT = 5;
 /** Bars of the breakdown chart; the smaller categories are grouped together. */
 const CHART_MAX_BARS = 8;
 const UNKNOWN_COLOR = '#9e9e9e';
-
-type BudgetStatus = 'ok' | 'warning' | 'exceeded';
 
 /**
  * Dashboard (spec 3.4).
@@ -145,14 +145,8 @@ export class Dashboard {
 
   private readonly monthByCategory = computed(() => totalsByCategory(this.monthTransactions()));
 
-  /** Alert threshold of the profile (80 % by default), as a ratio. */
-  private readonly threshold = computed(
-    () => (this.profileService.profile()?.alertThreshold ?? 80) / 100,
-  );
-
   private statusOf(ratio: number): BudgetStatus {
-    if (ratio > 1) return 'exceeded';
-    return ratio >= this.threshold() ? 'warning' : 'ok';
+    return budgetStatus(ratio, this.profileService.alertRatio());
   }
 
   /** Overall budget of the month (categories with a budget only). */
