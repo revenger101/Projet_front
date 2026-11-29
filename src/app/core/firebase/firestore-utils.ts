@@ -32,11 +32,14 @@ export async function commitInChunks(
   db: Firestore,
   operations: BatchOperation[],
   chunkSize = BATCH_LIMIT,
+  onProgress?: (done: number, total: number) => void,
 ): Promise<void> {
   for (let i = 0; i < operations.length; i += chunkSize) {
     const batch = writeBatch(db);
-    for (const operation of operations.slice(i, i + chunkSize)) operation(batch);
+    const chunk = operations.slice(i, i + chunkSize);
+    for (const operation of chunk) operation(batch);
     await batch.commit();
+    onProgress?.(i + chunk.length, operations.length);
   }
 }
 

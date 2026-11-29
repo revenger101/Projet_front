@@ -8,6 +8,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -20,7 +21,7 @@ import {
 import { Observable, catchError, of, switchMap } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { FIRESTORE } from '../firebase/firebase.providers';
-import { listenToCollection } from '../firebase/firestore-utils';
+import { BATCH_LIMIT, BatchOperation, commitInChunks, listenToCollection } from '../firebase/firestore-utils';
 import { Transaction } from '../models';
 import { DateRange } from '../utils/dates';
 
@@ -108,12 +109,14 @@ export class TransactionService {
    * Only a range on `date` + orderBy(date): the automatic single-field index is enough.
    */
   listenRange(range: DateRange): Observable<Transaction[]> {
+    return listenToCollection<Transaction>(this.rangeQuery(range));
+  }
+
+  private rangeQuery(range: DateRange) {
     const constraints: QueryConstraint[] = [];
     if (range.from) constraints.push(where('date', '>=', Timestamp.fromDate(range.from)));
     if (range.to) constraints.push(where('date', '<', Timestamp.fromDate(range.to)));
-    return listenToCollection<Transaction>(
-      query(this.transactionsRef(this.requireUid()), ...constraints, orderBy('date', 'desc')),
-    );
+    return query(this.transactionsRef(this.requireUid()), ...constraints, orderBy('date', 'desc'));
   }
 
   /** The user's latest transactions, in real time: source of the tag suggestions. */
@@ -153,6 +156,31 @@ export class TransactionService {
       createdAt: serverTimestamp(),
     });
     return ref.id;
+  }
+
+  /**
+   * CSV import (spec 3.7): writes the lines with writeBatch, 500 per batch
+   * (Firestore's limit). Each batch is atomic; `onProgress` is called after each one.
+   */
+  async importMany(
+    inputs: TransactionInput[],
+    onProgress?: (done: number, total: number) => void,
+  ): Promise<void> {
+    const ref = this.transactionsRef(this.requireUid());
+    const operations: BatchOperation[] = inputs.map((input) => (batch) =>
+      batch.set(doc(ref), {
+        ...this.toFirestore(input),
+        source: 'csv',
+        createdAt: serverTimestamp(),
+      }),
+    );
+    await commitInChunks(this.db, operations, BATCH_LIMIT, onProgress);
+  }
+
+  /** Transactions of a period, read once (used to detect duplicates before an import). */
+  async listRange(range: DateRange): Promise<Transaction[]> {
+    const snapshot = await getDocs(this.rangeQuery(range));
+    return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as Transaction);
   }
 
   /** `source` and `createdAt` are never changed by an edit (checked by the rules). */
