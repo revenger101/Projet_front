@@ -1,0 +1,269 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Tableau de bord</h1>
+    <p class="subtitle">{{ monthStart | date: 'MMMM y' }}</p>
+  </div>
+  <button mat-flat-button type="button" (click)="openCreate()">
+    <mat-icon>add</mat-icon>
+    Nouvelle dépense
+  </button>
+</div>
+
+<div class="progress-slot">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+</div>
+
+@if (errorMessage()) {
+  <p class="form-error" role="alert">{{ errorMessage() }}</p>
+}
+
+<!-- ---------- Key figures of the month ---------- -->
+<section class="kpis" aria-label="Chiffres du mois">
+  <mat-card appearance="outlined" class="kpi">
+    <span class="kpi-label">Dépenses du mois</span>
+    <span class="kpi-value">{{ monthTotal() | money: currency() }}</span>
+    <span class="kpi-detail">
+      {{ monthCount() }} dépense{{ monthCount() > 1 ? 's' : '' }}
+      @let change = monthChange();
+      @if (change !== null) {
+        ·
+        <span [class.up]="change > 0" [class.down]="change < 0">
+          {{ change > 0 ? '+' : '' }}{{ change | number: '1.0-0' }} %
+        </span>
+        vs le mois dernier à la même date
+      }
+    </span>
+  </mat-card>
+
+  <mat-card appearance="outlined" class="kpi">
+    @if (budget(); as b) {
+      <span class="kpi-label">{{ b.remaining < 0 ? 'Budget dépassé de' : 'Budget restant' }}</span>
+      <span class="kpi-value" [class.exceeded]="b.remaining < 0">
+        {{ (b.remaining < 0 ? -b.remaining : b.remaining) | money: currency() }}
+      </span>
+      <div
+        class="meter"
+        role="progressbar"
+        aria-label="Budget consommé"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="b.percent"
+      >
+        <div class="meter-fill" [class]="'status-' + b.status" [style.width.%]="b.fill * 100"></div>
+      </div>
+      <span class="kpi-detail" [class]="'status-' + b.status">
+        @switch (b.status) {
+          @case ('exceeded') { <mat-icon>error</mat-icon> }
+          @case ('warning') { <mat-icon>warning</mat-icon> }
+        }
+        {{ b.ratio | percent: '1.0-0' }} consommé sur {{ b.limit | money: currency() }}
+      </span>
+    } @else {
+      <span class="kpi-label">Budget restant</span>
+      @if (budgetsLoaded()) {
+        <span class="kpi-value muted">—</span>
+        <span class="kpi-detail">
+          Aucun budget pour ce mois.
+          <a routerLink="/budgets">Définir mes budgets</a>
+        </span>
+      } @else {
+        <span class="kpi-value muted">…</span>
+      }
+    }
+  </mat-card>
+
+  <mat-card appearance="outlined" class="kpi">
+    <span class="kpi-label">Moyenne par jour</span>
+    <span class="kpi-value">{{ dailyAverage() | money: currency() }}</span>
+    <span class="kpi-detail">
+      sur {{ today.getDate() }} jour{{ today.getDate() > 1 ? 's' : '' }} écoulé{{
+        today.getDate() > 1 ? 's' : ''
+      }}
+    </span>
+  </mat-card>
+</section>
+
+<!-- ---------- This month ---------- -->
+<div class="grid">
+  <mat-card appearance="outlined" class="panel">
+    <h2 class="section-title">Catégories les plus dépensières</h2>
+    <p class="panel-hint">Ce mois-ci · part des dépenses du mois</p>
+
+    @if (topCategories().length) {
+      <ul class="meter-list">
+        @for (row of topCategories(); track row.categoryId) {
+          <li>
+            <a
+              class="meter-row"
+              routerLink="/transactions"
+              [queryParams]="{ category: row.categoryId }"
+              [attr.aria-label]="row.name + ' : voir les dépenses'"
+            >
+              <span class="category-avatar small" [style.background-color]="row.color">
+                <mat-icon>{{ row.icon }}</mat-icon>
+              </span>
+              <span class="name">{{ row.name }}</span>
+              <span class="figure">
+                {{ row.total | money: currency() }}
+                <span class="share">{{ row.share | percent: '1.0-0' }}</span>
+              </span>
+              <span class="meter">
+                <span class="meter-fill" [style.background-color]="row.color" [style.width.%]="row.share * 100"></span>
+              </span>
+              @if (row.limit && row.budgetRatio !== null) {
+                <span class="budget-note" [class]="'status-' + row.budgetStatus">
+                  @if (row.budgetStatus === 'exceeded') {
+                    <mat-icon>error</mat-icon>
+                  } @else if (row.budgetStatus === 'warning') {
+                    <mat-icon>warning</mat-icon>
+                  }
+                  Budget : {{ row.budgetRatio | percent: '1.0-0' }} de {{ row.limit | money: currency() }}
+                </span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    } @else if (!loading()) {
+      <div class="empty">
+        <p>Aucune dépense ce mois-ci.</p>
+        <button mat-stroked-button type="button" (click)="openCreate()">Ajouter une dépense</button>
+      </div>
+    }
+  </mat-card>
+
+  <mat-card appearance="outlined" class="panel">
+    <h2 class="section-title">Évolution mensuelle</h2>
+    <p class="panel-hint">Total des dépenses des {{ months().length }} derniers mois</p>
+
+    <!-- Chart.js is only downloaded when this block enters the screen. -->
+    @defer (on viewport) {
+      <app-monthly-chart [months]="months()" [currency]="currency()" />
+      <details class="data-table">
+        <summary>Voir les données</summary>
+        <table class="simple-table">
+          <thead>
+            <tr>
+              <th scope="col">Mois</th>
+              <th scope="col" class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of months(); track m.month.getTime()) {
+              <tr>
+                <td>{{ m.month | date: 'MMMM y' }}</td>
+                <td class="num">{{ m.total | money: currency() }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    } @placeholder {
+      <div class="chart-placeholder"></div>
+    } @loading (after 100ms; minimum 300ms) {
+      <div class="chart-placeholder"><mat-spinner diameter="32" /></div>
+    } @error {
+      <p class="form-error">Le graphique n'a pas pu être chargé.</p>
+    }
+  </mat-card>
+</div>
+
+<!-- ---------- By category, on a chosen period ---------- -->
+<section class="by-category" aria-labelledby="by-category-title">
+  <div class="section-header">
+    <h2 class="section-title" id="by-category-title">Dépenses par catégorie</h2>
+    <div class="period-filters">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Période</mat-label>
+        <mat-select [value]="period()" (valueChange)="period.set($event)">
+          @for (p of periods; track p) {
+            <mat-option [value]="p">{{ periodLabels[p] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (period() === 'custom') {
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Du … au …</mat-label>
+          <mat-date-range-input [rangePicker]="rangePicker">
+            <input matStartDate placeholder="Début" [value]="customStart()" (dateChange)="customStart.set($event.value)" />
+            <input matEndDate placeholder="Fin" [value]="customEnd()" (dateChange)="customEnd.set($event.value)" />
+          </mat-date-range-input>
+          <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
+          <mat-date-range-picker #rangePicker />
+        </mat-form-field>
+      }
+    </div>
+  </div>
+
+  <div class="progress-slot">
+    @if (summaryLoading() && !loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+  </div>
+
+  @if (summaryError()) {
+    <p class="form-error" role="alert">{{ summaryError() }}</p>
+  }
+
+  <div class="grid">
+    <mat-card appearance="outlined" class="panel">
+      <h3 class="panel-title">Résumé</h3>
+      @if (summary().length) {
+        <table class="simple-table">
+          <thead>
+            <tr>
+              <th scope="col">Catégorie</th>
+              <th scope="col" class="num">Dépenses</th>
+              <th scope="col" class="num">Total</th>
+              <th scope="col" class="num">Part</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of summary(); track row.categoryId) {
+              <tr>
+                <td>
+                  <a routerLink="/transactions" [queryParams]="{ category: row.categoryId }">
+                    <span class="swatch" [style.background-color]="row.color"></span>
+                    {{ row.name }}
+                  </a>
+                </td>
+                <td class="num">{{ row.count }}</td>
+                <td class="num">{{ row.total | money: currency() }}</td>
+                <td class="num">{{ row.share | percent: '1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td class="num">{{ summaryCount() }}</td>
+              <td class="num">{{ summaryTotal() | money: currency() }}</td>
+              <td class="num">100 %</td>
+            </tr>
+          </tfoot>
+        </table>
+      } @else if (!summaryLoading()) {
+        <p class="placeholder">Aucune dépense sur cette période.</p>
+      }
+    </mat-card>
+
+    <mat-card appearance="outlined" class="panel">
+      <h3 class="panel-title">Répartition par catégorie</h3>
+      @defer (on viewport) {
+        @if (summaryChart().length) {
+          <app-category-bar-chart [items]="summaryChart()" [currency]="currency()" />
+        } @else if (!summaryLoading()) {
+          <p class="placeholder">Aucune dépense sur cette période.</p>
+        }
+      } @placeholder {
+        <div class="chart-placeholder"></div>
+      } @loading (after 100ms; minimum 300ms) {
+        <div class="chart-placeholder"><mat-spinner diameter="32" /></div>
+      } @error {
+        <p class="form-error">Le graphique n'a pas pu être chargé.</p>
+      }
+    </mat-card>
+  </div>
+</section>
