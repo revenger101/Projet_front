@@ -1,22 +1,9 @@
-@use '@angular/material' as mat;
+@use './theme/theme';
+
+@include theme.color-scheme;
 
 html {
-  color-scheme: light;
-  @include mat.theme(
-    (
-      color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$orange-palette,
-      ),
-      typography: Roboto,
-      density: 0,
-    )
-  );
-
-  /* Budget status colors (dashboard, budgets): always shown with an icon + text. */
-  --status-warning: #8a5300;
-  --status-warning-fill: #e08a00;
-  --status-exceeded: var(--mat-sys-error);
+  @include theme.tokens;
 }
 
 html,
@@ -26,9 +13,60 @@ body {
 
 body {
   margin: 0;
-  font-family: Roboto, 'Helvetica Neue', sans-serif;
-  background: var(--mat-sys-surface-container-lowest);
-  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  font-family: var(--app-font-text);
+  background: var(--app-bg);
+  color: var(--app-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Material Symbols Rounded (set as the default icon font in App). FILL is an axis:
+   add .filled to fill an icon (active menu entry, status). */
+.material-symbols-rounded {
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
+
+  &.filled {
+    font-variation-settings:
+      'FILL' 1,
+      'wght' 400,
+      'GRAD' 0,
+      'opsz' 24;
+  }
+}
+
+/* Headings use the display face, slightly tighter. */
+h1,
+h2,
+h3,
+.page-title {
+  font-family: var(--app-font-display);
+}
+
+/* Text links (Material buttons and list items keep their own colors). */
+a {
+  color: var(--mat-sys-primary);
+  text-underline-offset: 2px;
+}
+
+::selection {
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ---------- Shared utilities ---------- */
@@ -39,6 +77,9 @@ body {
 
 .page-title {
   font: var(--mat-sys-headline-small);
+  font-family: var(--app-font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0 0 24px;
 }
 
@@ -121,6 +162,8 @@ body {
   height: 40px;
   border-radius: 50%;
   color: #fff;
+  /* No category color (deleted category): the inline color binding is absent. */
+  background-color: var(--app-unknown-category);
 
   mat-icon {
     font-size: 22px;
@@ -193,6 +236,10 @@ body {
   border-radius: 4px;
   background: var(--mat-sys-primary);
   transition: width 300ms ease;
+
+  &.status-ok {
+    background: var(--status-good-fill);
+  }
 
   &.status-warning {
     background: var(--status-warning-fill);

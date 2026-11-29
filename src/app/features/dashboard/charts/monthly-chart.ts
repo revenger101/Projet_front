@@ -11,7 +11,7 @@ import { BaseChartDirective, provideCharts } from 'ng2-charts';
 import { CurrencyCode } from '../../../core/models';
 import { formatMoney, fromMinorUnits } from '../../../core/utils/money';
 import { MonthTotal } from '../../../core/utils/stats';
-import { chartTheme, compactNumber } from './chart-theme';
+import { compactNumber, injectChartTheme, tooltipStyle } from './chart-theme';
 
 const shortMonth = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
 const longMonth = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
@@ -48,6 +48,7 @@ const longMonth = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numer
 export class MonthlyChart {
   readonly months = input.required<MonthTotal[]>();
   readonly currency = input.required<CurrencyCode>();
+  private readonly theme = injectChartTheme();
 
   protected readonly data = computed<ChartConfiguration<'bar'>['data']>(() => {
     const months = this.months();
@@ -61,7 +62,7 @@ export class MonthlyChart {
       datasets: [
         {
           data: months.map((m) => fromMinorUnits(m.total, this.currency())),
-          backgroundColor: chartTheme().primary,
+          backgroundColor: this.theme().primary,
           borderRadius: 4,
           borderSkipped: 'start',
           maxBarThickness: 24,
@@ -71,7 +72,7 @@ export class MonthlyChart {
   });
 
   protected readonly options = computed<ChartConfiguration<'bar'>['options']>(() => {
-    const theme = chartTheme();
+    const theme = this.theme();
     const months = this.months();
     const currency = this.currency();
     return {
@@ -95,6 +96,7 @@ export class MonthlyChart {
       plugins: {
         legend: { display: false },
         tooltip: {
+          ...tooltipStyle(theme),
           callbacks: {
             title: (items) => longMonth.format(months[items[0].dataIndex].month),
             label: (ctx) => ' ' + formatMoney(months[ctx.dataIndex].total, currency),

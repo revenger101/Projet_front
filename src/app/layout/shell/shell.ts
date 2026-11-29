@@ -13,6 +13,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { AuthService } from '../../core/auth/auth.service';
 import { AlertService } from '../../core/services/alert.service';
 import { NotificationService, UNREAD_LIMIT } from '../../core/services/notification.service';
+import { THEME_LABELS, ThemeMode, ThemeService } from '../../core/theme/theme.service';
 
 interface NavItem {
   path: string;
@@ -53,6 +54,17 @@ export class Shell {
   /** "99+" once the listener's limit is reached. */
   protected readonly unreadBadge = computed(() =>
     this.unreadCount() >= UNREAD_LIMIT ? `${UNREAD_LIMIT - 1}+` : String(this.unreadCount()),
+  );
+
+  protected readonly theme = inject(ThemeService);
+  protected readonly themeLabels = THEME_LABELS;
+  protected readonly themeOptions: { mode: ThemeMode; label: string; icon: string }[] = [
+    { mode: 'system', label: THEME_LABELS.system, icon: 'brightness_auto' },
+    { mode: 'light', label: THEME_LABELS.light, icon: 'light_mode' },
+    { mode: 'dark', label: THEME_LABELS.dark, icon: 'dark_mode' },
+  ];
+  protected readonly themeIcon = computed(
+    () => this.themeOptions.find((o) => o.mode === this.theme.mode())!.icon,
   );
 
   constructor() {

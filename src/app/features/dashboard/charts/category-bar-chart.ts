@@ -10,7 +10,7 @@ import {
 import { BaseChartDirective, provideCharts } from 'ng2-charts';
 import { CurrencyCode } from '../../../core/models';
 import { formatMoney, fromMinorUnits } from '../../../core/utils/money';
-import { chartTheme, compactNumber } from './chart-theme';
+import { compactNumber, injectChartTheme, tooltipStyle } from './chart-theme';
 
 export interface ChartItem {
   label: string;
@@ -55,6 +55,7 @@ export interface ChartItem {
 export class CategoryBarChart {
   readonly items = input.required<ChartItem[]>();
   readonly currency = input.required<CurrencyCode>();
+  private readonly theme = injectChartTheme();
 
   /** 36px per bar + room for the axis. */
   protected readonly height = computed(() => 40 + this.items().length * 36);
@@ -76,7 +77,7 @@ export class CategoryBarChart {
   });
 
   protected readonly options = computed<ChartConfiguration<'bar'>['options']>(() => {
-    const theme = chartTheme();
+    const theme = this.theme();
     const items = this.items();
     const currency = this.currency();
     return {
@@ -102,6 +103,7 @@ export class CategoryBarChart {
       plugins: {
         legend: { display: false },
         tooltip: {
+          ...tooltipStyle(theme),
           callbacks: { label: (ctx) => ' ' + formatMoney(items[ctx.dataIndex].value, currency) },
         },
       },

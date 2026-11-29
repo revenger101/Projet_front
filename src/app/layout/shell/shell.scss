@@ -4,7 +4,7 @@
 
 .sidenav {
   width: 248px;
-  border-right: 1px solid var(--mat-sys-outline-variant);
+  border-right: 1px solid var(--app-line);
 }
 
 .brand {
@@ -22,7 +22,7 @@
   z-index: 2;
   gap: 4px;
   background: var(--mat-sys-surface);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  border-bottom: 1px solid var(--app-line);
 }
 
 .spacer {
@@ -46,4 +46,9 @@
   .content {
     padding: 0;
   }
+}
+
+.menu-check {
+  margin: 0 0 0 auto;
+  color: var(--mat-sys-primary);
 }

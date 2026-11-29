@@ -28,6 +28,30 @@
       }
       <span class="spacer"></span>
 
+      <button
+        mat-icon-button
+        [matMenuTriggerFor]="themeMenu"
+        [attr.aria-label]="'Thème : ' + themeLabels[theme.mode()]"
+      >
+        <mat-icon>{{ themeIcon() }}</mat-icon>
+      </button>
+      <mat-menu #themeMenu="matMenu">
+        @for (option of themeOptions; track option.mode) {
+          <button
+            mat-menu-item
+            role="menuitemradio"
+            [attr.aria-checked]="theme.mode() === option.mode"
+            (click)="theme.setMode(option.mode)"
+          >
+            <mat-icon>{{ option.icon }}</mat-icon>
+            <span>{{ option.label }}</span>
+            @if (theme.mode() === option.mode) {
+              <mat-icon class="menu-check" aria-hidden="true">check</mat-icon>
+            }
+          </button>
+        }
+      </mat-menu>
+
       <a
         mat-icon-button
         routerLink="/notifications"

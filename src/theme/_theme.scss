@@ -1,0 +1,154 @@
+// « Bleu de Sidi Bou Saïd » — the app's design tokens.
+//
+// Brand colors:
+//   Encre   #0F3D6E  primary, sidebar, key figures
+//   Chaux   #F5F8FB  page background (cool white)
+//   Papier  #FFFFFF  cards
+//   Olive   #5E7A2E  budget under the threshold
+//   Safran  #C98A0B  budget threshold reached
+//   Harissa #B3261E  budget exceeded
+//
+// Light and dark values are written with light-dark(): the active scheme is
+// chosen by `color-scheme` on <html> (see the end of this file and ThemeService).
+
+@use '@angular/material' as mat;
+@use './palettes' as palettes;
+
+$font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+$font-text: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+
+@mixin tokens {
+  @include mat.theme(
+    (
+      color: (
+        primary: palettes.$primary-palette,
+        tertiary: palettes.$tertiary-palette,
+        theme-type: color-scheme,
+      ),
+      typography: (
+        plain-family: $font-text,
+        brand-family: $font-display,
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
+      density: 0,
+    )
+  );
+
+  // Brand values replacing the generated tones.
+  @include mat.theme-overrides(
+    (
+      primary: light-dark(#0f3d6e, #a5c8ff),
+      background: light-dark(#f5f8fb, #0a141f),
+      surface: light-dark(#f5f8fb, #0a141f),
+      surface-container-lowest: light-dark(#ffffff, #050f1a),
+    )
+  );
+
+  // ---------- Surfaces and ink ----------
+  --app-bg: var(--mat-sys-surface);
+  --app-card: light-dark(#ffffff, #121c28);
+  --app-card-raised: light-dark(#ffffff, #17202c);
+  --app-line: light-dark(#e1e7ef, #27313d);
+  --app-ink: var(--mat-sys-on-surface);
+  --app-muted: var(--mat-sys-on-surface-variant);
+  // Sidebar (task 2) and other areas painted in Encre.
+  --app-encre: #0f3d6e;
+  --app-encre-deep: light-dark(#0b2f56, #071a2e);
+  --app-on-encre: #ffffff;
+  // Category without a color (deleted category…), readable under a white icon.
+  --app-unknown-category: #64748b;
+
+  // ---------- Status (always shown with an icon + a text) ----------
+  --status-good: light-dark(#4e6b1f, #a8c77a);
+  --status-good-fill: light-dark(#5e7a2e, #8fb35a);
+  --status-warning: light-dark(#8a5a00, #f2b84b);
+  --status-warning-fill: light-dark(#b57a06, #e0a52e);
+  --status-exceeded: var(--mat-sys-error);
+
+  // ---------- Shape: larger blocks are rounder ----------
+  --app-radius-sm: 8px; // fields, small tiles
+  --app-radius-md: 12px; // cards
+  --app-radius-lg: 20px; // hero, dialogs
+  --app-radius-pill: 999px; // chips, badges
+
+  // ---------- Spacing (4px grid) ----------
+  --app-space-1: 4px;
+  --app-space-2: 8px;
+  --app-space-3: 12px;
+  --app-space-4: 16px;
+  --app-space-5: 24px;
+  --app-space-6: 32px;
+  --app-space-7: 48px;
+
+  // ---------- Elevation: tinted with Encre in light mode, none in dark mode ----------
+  --app-shadow-1: light-dark(0 1px 2px rgb(15 61 110 / 6%), 0 0 #0000);
+  --app-shadow-2: light-dark(0 4px 16px -4px rgb(15 61 110 / 12%), 0 4px 16px -4px rgb(0 0 0 / 40%));
+
+  --app-font-display: #{$font-display};
+  --app-font-text: #{$font-text};
+
+  // ---------- Material components using the tokens ----------
+  @include mat.card-overrides(
+    (
+      outlined-container-color: var(--app-card),
+      outlined-outline-color: var(--app-line),
+      outlined-container-shape: var(--app-radius-md),
+      elevated-container-color: var(--app-card-raised),
+      elevated-container-shape: var(--app-radius-md),
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--app-radius-lg),
+      container-color: var(--app-card-raised),
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--app-radius-sm),
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-shape: var(--app-radius-md),
+    )
+  );
+  @include mat.sidenav-overrides(
+    (
+      container-shape: 0,
+    )
+  );
+  @include mat.snack-bar-overrides(
+    (
+      container-shape: var(--app-radius-sm),
+    )
+  );
+}
+
+// Light by default, dark when the OS asks for it, unless the user chose a theme
+// (data-theme on <html>, set before the first paint by index.html).
+@mixin color-scheme {
+  html {
+    color-scheme: light;
+  }
+
+  html[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme='light']) {
+      color-scheme: dark;
+    }
+  }
+
+  // Paper is white: always print the light theme.
+  @media print {
+    html,
+    html[data-theme='dark'] {
+      color-scheme: light !important;
+    }
+  }
+}
