@@ -79,19 +79,13 @@ export interface CategoryDeleteDialogData {
       <button
         mat-flat-button
         type="button"
-        class="danger"
+        class="danger-button"
         [disabled]="loading() || deleting() || !usage() || others().length === 0"
         (click)="confirm()"
       >
         {{ deleting() ? 'Suppression…' : 'Supprimer' }}
       </button>
     </mat-dialog-actions>
-  `,
-  styles: `
-    .danger {
-      --mat-button-filled-container-color: var(--mat-sys-error);
-      --mat-button-filled-label-text-color: var(--mat-sys-on-error);
-    }
   `,
 })
 export class CategoryDeleteDialog {

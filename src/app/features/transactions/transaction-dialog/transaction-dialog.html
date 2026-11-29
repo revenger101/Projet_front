@@ -1,0 +1,108 @@
+<h2 mat-dialog-title>{{ editing ? 'Modifier la dépense' : 'Nouvelle dépense' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Montant</mat-label>
+        <input
+          matInput
+          type="number"
+          inputmode="decimal"
+          formControlName="amount"
+          [step]="step()"
+          min="0"
+          cdkFocusInitial
+        />
+        <span matTextSuffix>&nbsp;{{ currency() }}</span>
+        @if (form.controls.amount.hasError('required')) {
+          <mat-error>Le montant est obligatoire.</mat-error>
+        } @else if (form.controls.amount.hasError('min')) {
+          <mat-error>Le montant doit être supérieur à 0.</mat-error>
+        } @else if (form.controls.amount.hasError('max')) {
+          <mat-error>Montant trop élevé.</mat-error>
+        } @else if (form.controls.amount.hasError('decimals')) {
+          <mat-error>
+            {{ form.controls.amount.getError('decimals').max }} décimales maximum en {{ currency() }}.
+          </mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Date</mat-label>
+        <input matInput formControlName="date" [matDatepicker]="datePicker" placeholder="jj/mm/aaaa" />
+        <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+        <mat-datepicker #datePicker />
+        @if (form.controls.date.hasError('matDatepickerParse')) {
+          <mat-error>Date invalide (format jj/mm/aaaa).</mat-error>
+        } @else if (form.controls.date.hasError('required')) {
+          <mat-error>La date est obligatoire.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <mat-form-field class="full-width">
+      <mat-label>Catégorie</mat-label>
+      <mat-select formControlName="categoryId">
+        @for (category of categories.categories(); track category.id) {
+          <mat-option [value]="category.id">
+            <mat-icon [style.color]="category.color">{{ category.icon }}</mat-icon>
+            {{ category.name }}
+          </mat-option>
+        }
+      </mat-select>
+      @if (form.controls.categoryId.hasError('required')) {
+        <mat-error>Choisissez une catégorie.</mat-error>
+      } @else if (form.controls.categoryId.hasError('unknownCategory')) {
+        <mat-error>Cette catégorie n'existe plus.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field class="full-width">
+      <mat-label>Description</mat-label>
+      <input matInput formControlName="description" maxlength="200" autocomplete="off" />
+      <mat-hint align="end">{{ form.controls.description.value.length }} / 200</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field class="full-width">
+      <mat-label>Tags</mat-label>
+      <mat-chip-grid #chipGrid aria-label="Tags de la dépense">
+        @for (tag of tags(); track tag) {
+          <mat-chip-row (removed)="removeTag(tag)">
+            {{ tag }}
+            <button matChipRemove type="button" [attr.aria-label]="'Retirer le tag ' + tag">
+              <mat-icon>cancel</mat-icon>
+            </button>
+          </mat-chip-row>
+        }
+      </mat-chip-grid>
+      <input
+        #tagInput
+        placeholder="Ajouter un tag…"
+        [matChipInputFor]="chipGrid"
+        [matChipInputSeparatorKeyCodes]="separatorKeys"
+        [matAutocomplete]="tagAutocomplete"
+        [disabled]="tags().length >= maxTags"
+        (matChipInputTokenEnd)="addTag($event)"
+        (input)="tagText.set(tagInput.value)"
+      />
+      <mat-autocomplete #tagAutocomplete (optionSelected)="selectTag($event)">
+        @for (suggestion of tagSuggestions(); track suggestion) {
+          <mat-option [value]="suggestion">{{ suggestion }}</mat-option>
+        }
+      </mat-autocomplete>
+      <mat-hint>Entrée ou virgule pour valider · {{ tags().length }} / {{ maxTags }}</mat-hint>
+    </mat-form-field>
+
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+    </button>
+  </mat-dialog-actions>
+</form>
