@@ -1,0 +1,103 @@
+<h2 mat-dialog-title>Changer de devise</h2>
+
+<form [formGroup]="form" (ngSubmit)="confirm()">
+  <mat-dialog-content>
+    <p class="current">
+      Devise actuelle : <strong>{{ from }}</strong> ({{ names[from] }}).
+    </p>
+
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Nouvelle devise</mat-label>
+        <mat-select formControlName="to">
+          @for (code of choices; track code) {
+            <mat-option [value]="code">{{ code }} · {{ names[code] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Taux de conversion</mat-label>
+        <span matTextPrefix>1 {{ from }} =&nbsp;</span>
+        <input
+          matInput
+          type="number"
+          inputmode="decimal"
+          formControlName="rate"
+          [min]="limits.min"
+          [max]="limits.max"
+          step="any"
+          cdkFocusInitial
+        />
+        <span matTextSuffix>&nbsp;{{ to() }}</span>
+        <mat-hint>Le taux du jour, par exemple celui de votre banque.</mat-hint>
+        @if (form.controls.rate.hasError('required')) {
+          <mat-error>Le taux est obligatoire.</mat-error>
+        } @else if (form.controls.rate.hasError('min') || form.controls.rate.hasError('max')) {
+          <mat-error>Entre {{ limits.min }} et {{ limits.max }}.</mat-error>
+        } @else if (form.controls.rate.hasError('decimals')) {
+          <mat-error>{{ limits.decimals }} décimales maximum.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    @if (preview(); as p) {
+      <p class="note">
+        <mat-icon>currency_exchange</mat-icon>
+        <span>
+          <strong>{{ p.before }}</strong> deviennent <strong>{{ p.after }}</strong>
+          (soit 1 {{ to() }} = {{ p.inverse }} {{ from }}).
+        </span>
+      </p>
+    }
+
+    <p class="note">
+      <mat-icon>info</mat-icon>
+      <span>
+        @if (countText()) {
+          Seront convertis : {{ countText() }}.
+        } @else if (countError()) {
+          Tous vos montants seront convertis : transactions, budgets et dépenses planifiées.
+        } @else {
+          Comptage des montants…
+        }
+        Chaque montant est arrondi au {{ unit() }} près. Les notifications déjà reçues gardent
+        leur texte. Pour revenir en arrière, refaites un changement avec le taux inverse.
+      </span>
+    </p>
+
+    @if (severalBatches()) {
+      <p class="note">
+        <mat-icon>warning</mat-icon>
+        <span>
+          Plus de 500 montants : la conversion se fait en plusieurs lots. Gardez cette page
+          ouverte jusqu’à la fin.
+        </span>
+      </p>
+    }
+
+    @if (saving()) {
+      <div class="progress">
+        @let step = progress();
+        @if (step && step.total) {
+          <mat-progress-bar mode="determinate" [value]="(step.done / step.total) * 100" />
+          <p>{{ step.done }} / {{ step.total }} montants convertis</p>
+        } @else {
+          <mat-progress-bar mode="indeterminate" />
+          <p>Lecture des montants…</p>
+        }
+      </div>
+    }
+
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="saving()">Annuler</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{ saving() ? 'Conversion…' : 'Convertir en ' + to() }}
+    </button>
+  </mat-dialog-actions>
+</form>

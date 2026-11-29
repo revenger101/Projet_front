@@ -94,4 +94,16 @@ legend {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 16px;
+
+  &.compact {
+    margin: 0 0 16px;
+  }
+}
+
+.full {
+  width: 100%;
+}
+
+.currency-button {
+  margin-top: 16px;
 }

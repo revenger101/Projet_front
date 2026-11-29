@@ -10,14 +10,35 @@
   <div class="layout">
     <mat-card appearance="outlined" class="panel">
       <h2 class="section-title">Compte</h2>
+
+      <form [formGroup]="nameForm" (ngSubmit)="saveName()">
+        <mat-form-field class="full">
+          <mat-label>Nom affiché</mat-label>
+          <input matInput formControlName="displayName" maxlength="60" autocomplete="name" />
+          @if (nameForm.controls.displayName.invalid) {
+            <mat-error>Le nom est obligatoire (60 caractères maximum).</mat-error>
+          }
+        </mat-form-field>
+        @if (nameForm.dirty) {
+          <div class="actions compact">
+            <button mat-button type="button" [disabled]="savingName()" (click)="cancelName()">Annuler</button>
+            <button mat-flat-button type="submit" [disabled]="savingName()">
+              {{ savingName() ? 'Enregistrement…' : 'Enregistrer le nom' }}
+            </button>
+          </div>
+        }
+      </form>
+
       <dl class="account">
-        <dt>Nom</dt>
-        <dd>{{ profile.displayName }}</dd>
         <dt>E-mail</dt>
         <dd>{{ profile.email }}</dd>
         <dt>Devise</dt>
-        <dd>{{ profile.currency }}</dd>
+        <dd>{{ profile.currency }} · {{ currencyNames[profile.currency] }}</dd>
       </dl>
+      <button mat-stroked-button type="button" class="currency-button" (click)="changeCurrency()">
+        <mat-icon>currency_exchange</mat-icon>
+        Changer de devise
+      </button>
     </mat-card>
 
     <mat-card appearance="outlined" class="panel">
