@@ -28,9 +28,13 @@
       }
       <span class="spacer"></span>
 
-      <a mat-icon-button routerLink="/notifications" aria-label="Notifications">
+      <a
+        mat-icon-button
+        routerLink="/notifications"
+        [attr.aria-label]="unreadCount() ? 'Notifications, ' + unreadBadge() + ' non lue(s)' : 'Notifications'"
+      >
         <mat-icon
-          [matBadge]="unreadCount()"
+          [matBadge]="unreadBadge()"
           [matBadgeHidden]="unreadCount() === 0"
           matBadgeColor="warn"
           matBadgeSize="small"

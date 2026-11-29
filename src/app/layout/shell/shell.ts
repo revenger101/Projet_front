@@ -11,6 +11,8 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { AuthService } from '../../core/auth/auth.service';
+import { AlertService } from '../../core/services/alert.service';
+import { NotificationService, UNREAD_LIMIT } from '../../core/services/notification.service';
 
 interface NavItem {
   path: string;
@@ -47,8 +49,16 @@ export class Shell {
   protected readonly menuOpened = signal(true);
   protected readonly sidenavOpened = computed(() => !this.isHandset() || this.menuOpened());
 
-  // TODO (notifications, spec 3.10): replace with NotificationService.unreadCount()
-  protected readonly unreadCount = signal(0);
+  protected readonly unreadCount = inject(NotificationService).unreadCount;
+  /** "99+" once the listener's limit is reached. */
+  protected readonly unreadBadge = computed(() =>
+    this.unreadCount() >= UNREAD_LIMIT ? `${UNREAD_LIMIT - 1}+` : String(this.unreadCount()),
+  );
+
+  constructor() {
+    // Starts the alert watcher (budgets, planned expenses) for the signed-in area.
+    inject(AlertService);
+  }
 
   protected readonly navItems: NavItem[] = [
     { path: '/dashboard', label: 'Tableau de bord', icon: 'dashboard' },
