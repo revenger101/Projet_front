@@ -1,0 +1,80 @@
+<div class="page-header">
+  <h1 class="page-title">Profil et alertes</h1>
+</div>
+
+@let profile = profileService.profile();
+
+@if (!profile) {
+  <mat-progress-bar mode="indeterminate" />
+} @else {
+  <div class="layout">
+    <mat-card appearance="outlined" class="panel">
+      <h2 class="section-title">Compte</h2>
+      <dl class="account">
+        <dt>Nom</dt>
+        <dd>{{ profile.displayName }}</dd>
+        <dt>E-mail</dt>
+        <dd>{{ profile.email }}</dd>
+        <dt>Devise</dt>
+        <dd>{{ profile.currency }}</dd>
+      </dl>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="panel">
+      <h2 class="section-title">Alertes</h2>
+      <p class="hint">
+        Les alertes arrivent dans le centre de notifications (la cloche en haut de l'écran).
+      </p>
+
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <fieldset formGroupName="alertsEnabled">
+          <legend>Recevoir une alerte quand…</legend>
+          @for (option of alertOptions; track option.type) {
+            <div class="toggle-row">
+              <div class="toggle-text">
+                <span class="toggle-label" [id]="'label-' + option.type">{{ labels[option.type] }}</span>
+                <span class="toggle-hint" [id]="'desc-' + option.type">{{ option.description }}</span>
+              </div>
+              <mat-slide-toggle
+                [formControlName]="option.type"
+                [aria-labelledby]="'label-' + option.type"
+                [aria-describedby]="'desc-' + option.type"
+              />
+            </div>
+          }
+        </fieldset>
+
+        <div class="row">
+          <mat-form-field>
+            <mat-label>Seuil d'alerte des budgets</mat-label>
+            <input matInput type="number" inputmode="numeric" formControlName="alertThreshold" min="1" max="100" step="1" />
+            <span matTextSuffix>&nbsp;%</span>
+            <mat-hint>80 % : alerte quand 80 % d'un budget est consommé.</mat-hint>
+            @if (form.controls.alertThreshold.invalid) {
+              <mat-error>Un nombre entier entre 1 et 100.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Dépense inhabituelle au-delà de</mat-label>
+            <input matInput type="number" inputmode="decimal" formControlName="unusualFactor" min="1" max="20" step="0.5" />
+            <span matTextSuffix>&nbsp;× la moyenne</span>
+            <mat-hint>Moyenne de la catégorie sur les 3 derniers mois.</mat-hint>
+            @if (form.controls.unusualFactor.invalid) {
+              <mat-error>Entre 1 et 20, une décimale au plus.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="actions">
+          <button mat-button type="button" [disabled]="form.pristine || saving()" (click)="cancel()">
+            Annuler
+          </button>
+          <button mat-flat-button type="submit" [disabled]="form.pristine || saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </div>
+      </form>
+    </mat-card>
+  </div>
+}
