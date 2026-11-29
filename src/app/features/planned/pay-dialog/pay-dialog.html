@@ -1,0 +1,81 @@
+<h2 mat-dialog-title>Marquer comme payée</h2>
+
+<form [formGroup]="form" (ngSubmit)="confirm()">
+  <mat-dialog-content>
+    <div class="planned">
+      <span class="category-avatar" [style.background-color]="data.category?.color ?? '#9e9e9e'">
+        <mat-icon>{{ data.category?.icon ?? 'help' }}</mat-icon>
+      </span>
+      <div>
+        <strong>{{ planned.label }}</strong>
+        <span>
+          {{ data.category?.name ?? 'Catégorie inconnue' }} · prévu
+          {{ planned.amount | money: currency() }} le {{ dueDate | date: 'd MMMM y' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Montant payé</mat-label>
+        <input
+          matInput
+          type="number"
+          inputmode="decimal"
+          formControlName="amount"
+          [step]="step()"
+          min="0"
+          cdkFocusInitial
+        />
+        <span matTextSuffix>&nbsp;{{ currency() }}</span>
+        @if (form.controls.amount.hasError('required')) {
+          <mat-error>Le montant est obligatoire.</mat-error>
+        } @else if (form.controls.amount.hasError('min')) {
+          <mat-error>Le montant doit être supérieur à 0.</mat-error>
+        } @else if (form.controls.amount.hasError('max')) {
+          <mat-error>Montant trop élevé.</mat-error>
+        } @else if (form.controls.amount.hasError('decimals')) {
+          <mat-error>
+            {{ form.controls.amount.getError('decimals').max }} décimales maximum en {{ currency() }}.
+          </mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Date du paiement</mat-label>
+        <input matInput formControlName="date" [matDatepicker]="datePicker" placeholder="jj/mm/aaaa" />
+        <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+        <mat-datepicker #datePicker />
+        @if (form.controls.date.hasError('matDatepickerParse')) {
+          <mat-error>Date invalide (format jj/mm/aaaa).</mat-error>
+        } @else if (form.controls.date.hasError('required')) {
+          <mat-error>La date est obligatoire.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <p class="effect">
+      <mat-icon>info</mat-icon>
+      <span>
+        Une dépense « {{ planned.label }} » sera ajoutée à vos transactions.
+        @if (planned.recurrence === 'monthly') {
+          La prochaine échéance passera au {{ nextDueDate | date: 'd MMMM y' }}.
+        } @else {
+          Cette dépense planifiée sera rangée dans « Payées récemment ».
+        }
+      </span>
+    </p>
+
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      <mat-icon>check</mat-icon>
+      {{ saving() ? 'Enregistrement…' : 'Payée' }}
+    </button>
+  </mat-dialog-actions>
+</form>

@@ -1,0 +1,105 @@
+<h2 mat-dialog-title>{{ editing ? 'Modifier la dépense planifiée' : 'Nouvelle dépense planifiée' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    <div class="recurrence">
+      <span class="recurrence-label" id="recurrence-label">Fréquence</span>
+      <mat-button-toggle-group formControlName="recurrence" aria-labelledby="recurrence-label" hideSingleSelectionIndicator>
+        <mat-button-toggle value="monthly">
+          <mat-icon>event_repeat</mat-icon>
+          Tous les mois
+        </mat-button-toggle>
+        <mat-button-toggle value="none">
+          <mat-icon>event</mat-icon>
+          Une seule fois
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
+    <mat-form-field class="full-width">
+      <mat-label>Libellé</mat-label>
+      <input
+        matInput
+        formControlName="label"
+        [maxlength]="maxLabel"
+        autocomplete="off"
+        placeholder="Loyer, abonnement internet…"
+        cdkFocusInitial
+      />
+      <mat-hint align="end">{{ form.controls.label.value.length }} / {{ maxLabel }}</mat-hint>
+      @if (form.controls.label.hasError('required') || form.controls.label.hasError('pattern')) {
+        <mat-error>Le libellé est obligatoire.</mat-error>
+      }
+    </mat-form-field>
+
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Montant</mat-label>
+        <input matInput type="number" inputmode="decimal" formControlName="amount" [step]="step()" min="0" />
+        <span matTextSuffix>&nbsp;{{ currency() }}</span>
+        @if (form.controls.amount.hasError('required')) {
+          <mat-error>Le montant est obligatoire.</mat-error>
+        } @else if (form.controls.amount.hasError('min')) {
+          <mat-error>Le montant doit être supérieur à 0.</mat-error>
+        } @else if (form.controls.amount.hasError('max')) {
+          <mat-error>Montant trop élevé.</mat-error>
+        } @else if (form.controls.amount.hasError('decimals')) {
+          <mat-error>
+            {{ form.controls.amount.getError('decimals').max }} décimales maximum en {{ currency() }}.
+          </mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ monthly() ? 'Prochaine échéance' : 'Échéance' }}</mat-label>
+        <input matInput formControlName="dueDate" [matDatepicker]="datePicker" placeholder="jj/mm/aaaa" />
+        <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+        <mat-datepicker #datePicker />
+        @if (form.controls.dueDate.hasError('matDatepickerParse')) {
+          <mat-error>Date invalide (format jj/mm/aaaa).</mat-error>
+        } @else if (form.controls.dueDate.hasError('required')) {
+          <mat-error>La date est obligatoire.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    @if (monthly()) {
+      @if (form.hasError('monthlyDay')) {
+        <p class="recurrence-hint error" role="alert">
+          Pour une dépense mensuelle, choisissez un jour entre le 1 et le {{ maxDay }} : tous les mois
+          ont ce jour, l'échéance ne glisse donc jamais.
+        </p>
+      } @else if (day(); as d) {
+        <p class="recurrence-hint">Revient le {{ d === 1 ? '1er' : d }} de chaque mois.</p>
+      }
+    }
+
+    <mat-form-field class="full-width">
+      <mat-label>Catégorie</mat-label>
+      <mat-select formControlName="categoryId">
+        @for (category of categories.categories(); track category.id) {
+          <mat-option [value]="category.id">
+            <mat-icon [style.color]="category.color">{{ category.icon }}</mat-icon>
+            {{ category.name }}
+          </mat-option>
+        }
+      </mat-select>
+      @if (form.controls.categoryId.hasError('required')) {
+        <mat-error>Choisissez une catégorie.</mat-error>
+      } @else if (form.controls.categoryId.hasError('unknownCategory')) {
+        <mat-error>Cette catégorie n'existe plus.</mat-error>
+      }
+    </mat-form-field>
+
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">
+      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+    </button>
+  </mat-dialog-actions>
+</form>

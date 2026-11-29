@@ -1,0 +1,164 @@
+:host {
+  display: block;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.subtitle a,
+.hint a {
+  color: var(--mat-sys-primary);
+}
+
+.hint {
+  margin: -4px 0 12px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.progress-slot {
+  height: 4px;
+  margin-bottom: 12px;
+}
+
+/* ---------- Lists ---------- */
+
+.group {
+  margin-top: 24px;
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.count {
+  padding: 0 8px;
+  border-radius: 10px;
+  font: var(--mat-sys-label-medium);
+  line-height: 20px;
+  color: var(--mat-sys-on-surface-variant);
+  background: var(--mat-sys-surface-container-high);
+}
+
+.planned-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.planned-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 16px;
+
+  & + & {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  @media (max-width: 600px) {
+    grid-template-columns: auto 1fr auto;
+
+    .actions {
+      grid-column: 2 / -1;
+      justify-content: flex-end;
+    }
+  }
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.label {
+  font: var(--mat-sys-title-small);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.due-overdue {
+  color: var(--status-exceeded);
+  font-weight: 500;
+}
+
+.due-today {
+  color: var(--status-warning);
+  font-weight: 500;
+}
+
+.due-soon {
+  color: var(--mat-sys-on-surface);
+}
+
+.amount {
+  font: var(--mat-sys-title-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.paid .label {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* ---------- Empty state ---------- */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 24px;
+  text-align: center;
+
+  > mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    color: var(--mat-sys-primary);
+  }
+
+  .section-title {
+    margin: 0;
+  }
+
+  p {
+    max-width: 480px;
+    margin: 0 0 8px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}

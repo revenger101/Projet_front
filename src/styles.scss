@@ -276,6 +276,14 @@ body {
     color: var(--mat-sys-primary);
     font-weight: 500;
   }
+
+  /* "2 en retard": status color + icon + text */
+  .late {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-weight: 500;
+  }
 }
 
 /* ---------- Printed version (reports: "Imprimer / PDF") ---------- */
