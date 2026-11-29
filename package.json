@@ -9,7 +9,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "deploy": "ng build && firebase deploy --only hosting,firestore"
+    "deploy": "ng build && firebase deploy --only hosting,firestore",
+    "seed:demo": "node scripts/seed-demo.mjs"
   },
   "private": true,
   "packageManager": "npm@11.5.1",
