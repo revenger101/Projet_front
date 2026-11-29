@@ -129,7 +129,11 @@ service cloud.firestore {
             && d.createdAt is timestamp;
         }
         allow read, delete: if isOwner(uid);
-        allow create: if isOwner(uid) && isValidNotification() && incoming().createdAt == request.time;
+        // The id is deterministic and starts with the type ("budget_exceeded_202611_food"):
+        // the app creates each alert only once (see AlertService).
+        allow create: if isOwner(uid) && isValidNotification()
+          && incoming().createdAt == request.time
+          && notificationId.matches(incoming().type + '_[A-Za-z0-9_-]+');
         // Only the "read" flag can change after creation.
         allow update: if isOwner(uid)
           && incoming().diff(resource.data).affectedKeys().hasOnly(['read'])
