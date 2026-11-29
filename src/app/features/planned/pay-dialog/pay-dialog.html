@@ -3,7 +3,7 @@
 <form [formGroup]="form" (ngSubmit)="confirm()">
   <mat-dialog-content>
     <div class="planned">
-      <span class="category-avatar" [style.background-color]="data.category?.color ?? '#9e9e9e'">
+      <span class="category-avatar" [style.background-color]="data.category?.color">
         <mat-icon>{{ data.category?.icon ?? 'help' }}</mat-icon>
       </span>
       <div>

@@ -1,7 +1,12 @@
-/** Preset colors offered in the category form (a custom color can also be picked). */
+/**
+ * Preset colors offered in the category form (a custom color can also be picked).
+ * Mid tones: a white icon stays readable on them (>= 3:1) and they stand out on
+ * both the light and the dark cards (>= 3:1). No yellow-orange or olive green:
+ * those are the budget status colors.
+ */
 export const CATEGORY_COLORS = [
-  '#e53935', '#d81b60', '#8e24aa', '#5e35b1', '#3949ab', '#1e88e5',
-  '#00897b', '#43a047', '#7cb342', '#fdd835', '#ef6c00', '#6d4c41', '#757575',
+  '#c2412d', '#b83b6b', '#8a5ab5', '#5563c1', '#2f78b5', '#1e8a87',
+  '#3e8e5e', '#cf6a1e', '#93653f', '#64748b',
 ];
 
 /** Material Icons offered in the category form. */

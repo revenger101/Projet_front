@@ -110,7 +110,7 @@
       @for (t of visible(); track t.id) {
         @let category = categoryService.byId().get(t.categoryId);
         <li class="transaction">
-          <span class="category-avatar" [style.background-color]="category?.color ?? '#9e9e9e'">
+          <span class="category-avatar" [style.background-color]="category?.color">
             <mat-icon>{{ category?.icon ?? 'help' }}</mat-icon>
           </span>
 

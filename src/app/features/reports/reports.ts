@@ -11,6 +11,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { switchMap } from 'rxjs';
+import { UNKNOWN_CATEGORY_COLOR } from '../../core/data/default-categories';
 import { LoadState, valueOf, withLoadState } from '../../core/firebase/firestore-utils';
 import { Transaction } from '../../core/models';
 import { MoneyPipe } from '../../core/pipes/money.pipe';
@@ -28,7 +29,6 @@ import { filterByRange, percentChange, sumAmounts } from '../../core/utils/stats
 const PERIODS: PeriodPreset[] = ['this_month', 'last_month', 'last_30_days', 'this_year', 'all', 'custom'];
 /** Expenses shown in the detail table before "Afficher tout". */
 const DETAIL_PREVIEW = 25;
-const UNKNOWN_COLOR = '#9e9e9e';
 
 /** Totals of one period. */
 interface PeriodFigures {
@@ -168,7 +168,7 @@ export class Reports {
       return {
         ...row,
         name: category?.name ?? 'Catégorie inconnue',
-        color: category?.color ?? UNKNOWN_COLOR,
+        color: category?.color ?? UNKNOWN_CATEGORY_COLOR,
       };
     });
   });
@@ -187,7 +187,7 @@ export class Reports {
   }
 
   protected categoryColor(id: string): string {
-    return this.categoryService.byId().get(id)?.color ?? UNKNOWN_COLOR;
+    return this.categoryService.byId().get(id)?.color ?? UNKNOWN_CATEGORY_COLOR;
   }
 
   // ---------- Export / print ----------

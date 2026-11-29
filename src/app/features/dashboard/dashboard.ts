@@ -13,6 +13,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { of, switchMap } from 'rxjs';
+import { UNKNOWN_CATEGORY_COLOR } from '../../core/data/default-categories';
 import { LoadState, valueOf, withLoadState } from '../../core/firebase/firestore-utils';
 import { Budget, Transaction } from '../../core/models';
 import { MoneyPipe } from '../../core/pipes/money.pipe';
@@ -57,7 +58,6 @@ const HISTORY_MONTHS = 12;
 const TOP_COUNT = 5;
 /** Bars of the breakdown chart; the smaller categories are grouped together. */
 const CHART_MAX_BARS = 8;
-const UNKNOWN_COLOR = '#9e9e9e';
 
 /**
  * Dashboard (spec 3.4).
@@ -188,7 +188,7 @@ export class Dashboard {
         return {
           ...row,
           name: category?.name ?? 'Catégorie inconnue',
-          color: category?.color ?? UNKNOWN_COLOR,
+          color: category?.color ?? UNKNOWN_CATEGORY_COLOR,
           icon: category?.icon ?? 'help',
           limit,
           budgetRatio: ratio,
@@ -246,7 +246,7 @@ export class Dashboard {
       return {
         ...row,
         name: category?.name ?? 'Catégorie inconnue',
-        color: category?.color ?? UNKNOWN_COLOR,
+        color: category?.color ?? UNKNOWN_CATEGORY_COLOR,
       };
     });
   });
@@ -263,7 +263,7 @@ export class Dashboard {
       {
         label: `${rest.length} autres catégories`,
         value: rest.reduce((sum, i) => sum + i.value, 0),
-        color: UNKNOWN_COLOR,
+        color: UNKNOWN_CATEGORY_COLOR,
       },
     ];
   });
