@@ -53,10 +53,13 @@ $font-text: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
   --app-line: light-dark(#e1e7ef, #27313d);
   --app-ink: var(--mat-sys-on-surface);
   --app-muted: var(--mat-sys-on-surface-variant);
-  // Sidebar (task 2) and other areas painted in Encre.
+  // Areas painted in Encre (sidebar). In dark mode a quieter ink, so the
+  // sidebar does not glow next to the night-blue page.
   --app-encre: #0f3d6e;
-  --app-encre-deep: light-dark(#0b2f56, #071a2e);
-  --app-on-encre: #ffffff;
+  --app-sidebar: light-dark(#0f3d6e, #0e2238);
+  --app-on-sidebar: #ffffff;
+  --app-on-sidebar-muted: rgb(255 255 255 / 76%);
+  --app-on-sidebar-faint: rgb(255 255 255 / 58%);
   // Category without a color (deleted category…), readable under a white icon.
   --app-unknown-category: #64748b;
 
@@ -113,6 +116,7 @@ $font-text: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
   @include mat.menu-overrides(
     (
       container-shape: var(--app-radius-md),
+      container-color: var(--app-card-raised),
     )
   );
   @include mat.sidenav-overrides(
