@@ -38,6 +38,31 @@
   </mat-card>
 
   <mat-card appearance="outlined" class="kpi">
+    <span class="kpi-label">Prévisionnel fin de mois</span>
+    @if (plannedLoaded()) {
+      @let p = planned();
+      <span class="kpi-value">{{ forecast() | money: currency() }}</span>
+      <span class="kpi-detail">
+        @if (p.count) {
+          dont {{ p.total | money: currency() }} planifié{{ p.count > 1 ? 's' : '' }} à payer ·
+          @if (p.overdueCount) {
+            <span class="status-exceeded late">
+              <mat-icon>error</mat-icon>
+              {{ p.overdueCount }} en retard ·
+            </span>
+          }
+          <a routerLink="/planned">voir</a>
+        } @else {
+          Aucune dépense planifiée d'ici la fin du mois.
+          <a routerLink="/planned">Planifier</a>
+        }
+      </span>
+    } @else {
+      <span class="kpi-value muted">…</span>
+    }
+  </mat-card>
+
+  <mat-card appearance="outlined" class="kpi">
     @if (budget(); as b) {
       <span class="kpi-label">{{ b.remaining < 0 ? 'Budget dépassé de' : 'Budget restant' }}</span>
       <span class="kpi-value" [class.exceeded]="b.remaining < 0">

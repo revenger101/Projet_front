@@ -18,6 +18,7 @@ import { Budget, Transaction } from '../../core/models';
 import { MoneyPipe } from '../../core/pipes/money.pipe';
 import { BudgetService } from '../../core/services/budget.service';
 import { CategoryService } from '../../core/services/category.service';
+import { PlannedService } from '../../core/services/planned.service';
 import { ProfileService } from '../../core/services/profile.service';
 import { TransactionService } from '../../core/services/transaction.service';
 import {
@@ -42,6 +43,7 @@ import {
   sumAmounts,
   totalsByCategory,
 } from '../../core/utils/stats';
+import { plannedForecast } from '../../core/utils/planned';
 import {
   TransactionDialog,
   TransactionDialogData,
@@ -92,6 +94,7 @@ export class Dashboard {
   private readonly budgetService = inject(BudgetService);
   private readonly categoryService = inject(CategoryService);
   private readonly profileService = inject(ProfileService);
+  private readonly plannedService = inject(PlannedService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -142,6 +145,17 @@ export class Dashboard {
   protected readonly dailyAverage = computed(() =>
     Math.round(this.monthTotal() / this.today.getDate()),
   );
+
+  // ---------- Month forecast (spec 3.9) ----------
+  /** Planned expenses still to pay before the end of the month (late ones included). */
+  protected readonly planned = computed(() =>
+    plannedForecast(this.plannedService.active(), this.today, this.monthRange.to!),
+  );
+  protected readonly plannedLoaded = computed(
+    () => this.plannedService.activeState().status !== 'loading',
+  );
+  /** Already spent + still planned this month. */
+  protected readonly forecast = computed(() => this.monthTotal() + this.planned().total);
 
   private readonly monthByCategory = computed(() => totalsByCategory(this.monthTransactions()));
 
