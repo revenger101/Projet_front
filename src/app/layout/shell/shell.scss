@@ -36,6 +36,9 @@
 }
 
 @media print {
+  .shell {
+    height: auto;
+  }
   .sidenav,
   .toolbar {
     display: none !important;

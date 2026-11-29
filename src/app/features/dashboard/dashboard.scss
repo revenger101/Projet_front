@@ -16,65 +16,6 @@
   margin-bottom: 12px;
 }
 
-/* ---------- Key figures ---------- */
-
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 20px;
-}
-
-.kpi-label {
-  font: var(--mat-sys-label-large);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.kpi-value {
-  font: var(--mat-sys-headline-medium);
-  font-variant-numeric: tabular-nums;
-
-  &.exceeded {
-    color: var(--status-exceeded);
-  }
-
-  &.muted {
-    color: var(--mat-sys-on-surface-variant);
-  }
-}
-
-.kpi-detail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-
-  mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
-  }
-
-  .up {
-    color: var(--status-exceeded);
-    font-weight: 500;
-  }
-
-  .down {
-    color: var(--mat-sys-primary);
-    font-weight: 500;
-  }
-}
-
 /* ---------- Panels ---------- */
 
 .grid {
@@ -236,13 +177,6 @@
   mat-form-field {
     width: 220px;
   }
-}
-
-.swatch {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
 }
 
 .data-table {
