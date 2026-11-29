@@ -11,6 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { AlertService } from '../../../core/services/alert.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { ProfileService } from '../../../core/services/profile.service';
 import { TransactionService } from '../../../core/services/transaction.service';
@@ -49,6 +50,7 @@ export interface TransactionDialogData {
 })
 export class TransactionDialog {
   private readonly service = inject(TransactionService);
+  private readonly alerts = inject(AlertService);
   protected readonly categories = inject(CategoryService);
   private readonly dialogRef = inject<MatDialogRef<TransactionDialog, boolean>>(MatDialogRef);
   protected readonly editing = inject<TransactionDialogData>(MAT_DIALOG_DATA).transaction;
@@ -160,7 +162,9 @@ export class TransactionDialog {
       if (this.editing) {
         await this.service.update(this.editing.id, input);
       } else {
-        await this.service.create(input);
+        const id = await this.service.create(input);
+        // Not awaited: the dialog closes right away, the alert arrives in the notification centre.
+        this.alerts.checkUnusual({ id, ...input }).catch((e) => console.error('Unusual check failed', e));
       }
       this.dialogRef.close(true);
     } catch (error) {
