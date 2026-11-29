@@ -7,6 +7,9 @@ export const CURRENCY_DECIMALS: Record<CurrencyCode, number> = {
   USD: 2,
 };
 
+/** Largest amount a user can enter, in major units (keeps minor units far below 2^53). */
+export const MAX_AMOUNT = 1_000_000_000;
+
 export const SUPPORTED_CURRENCIES = Object.keys(CURRENCY_DECIMALS) as CurrencyCode[];
 
 /** 12.5 TND -> 12500 millimes. Use this when saving a user-entered amount. */

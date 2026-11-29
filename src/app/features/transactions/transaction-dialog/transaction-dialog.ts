@@ -15,7 +15,7 @@ import { CategoryService } from '../../../core/services/category.service';
 import { ProfileService } from '../../../core/services/profile.service';
 import { TransactionService } from '../../../core/services/transaction.service';
 import { Transaction } from '../../../core/models';
-import { CURRENCY_DECIMALS, fromMinorUnits, toMinorUnits } from '../../../core/utils/money';
+import { CURRENCY_DECIMALS, MAX_AMOUNT, fromMinorUnits, toMinorUnits } from '../../../core/utils/money';
 import { startOfDay } from '../../../core/utils/dates';
 import { MAX_TAGS, normalizeTag } from '../../../core/utils/tags';
 import {
@@ -28,9 +28,6 @@ export interface TransactionDialogData {
   /** Transaction to edit; absent = new expense. */
   transaction?: Transaction;
 }
-
-/** Largest accepted amount, in major units (keeps minor units far below 2^53). */
-const MAX_AMOUNT = 1_000_000_000;
 
 /** Add / edit an expense (typed reactive form). Closes with `true` once saved. */
 @Component({

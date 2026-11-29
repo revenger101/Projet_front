@@ -1,0 +1,47 @@
+<h2 mat-dialog-title>{{ data.limit ? 'Modifier le budget' : 'Définir un budget' }} · {{ data.monthLabel }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    <div class="category">
+      <span class="category-avatar" [style.background-color]="data.category.color">
+        <mat-icon>{{ data.category.icon }}</mat-icon>
+      </span>
+      {{ data.category.name }}
+    </div>
+
+    <mat-form-field class="full-width">
+      <mat-label>Budget du mois</mat-label>
+      <input
+        matInput
+        type="number"
+        inputmode="decimal"
+        formControlName="limit"
+        [step]="step()"
+        min="0"
+        cdkFocusInitial
+      />
+      <span matTextSuffix>&nbsp;{{ currency() }}</span>
+      <mat-hint>Déjà dépensé ce mois-ci : {{ data.spent | money: currency() }}</mat-hint>
+      @if (form.controls.limit.hasError('required')) {
+        <mat-error>Le montant est obligatoire.</mat-error>
+      } @else if (form.controls.limit.hasError('min')) {
+        <mat-error>Le budget doit être supérieur à 0.</mat-error>
+      } @else if (form.controls.limit.hasError('max')) {
+        <mat-error>Montant trop élevé.</mat-error>
+      } @else if (form.controls.limit.hasError('decimals')) {
+        <mat-error>
+          {{ form.controls.limit.getError('decimals').max }} décimales maximum en {{ currency() }}.
+        </mat-error>
+      }
+    </mat-form-field>
+
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">Enregistrer</button>
+  </mat-dialog-actions>
+</form>
