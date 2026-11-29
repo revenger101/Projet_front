@@ -67,6 +67,17 @@ export class AuthService {
     this._user.set(user);
   }
 
+  /**
+   * Renames the Firebase Auth user (shown in the toolbar). updateProfile mutates the
+   * same User object, so the signal is set again to notify (equal: () => false).
+   */
+  async updateDisplayName(displayName: string): Promise<void> {
+    const user = this.auth.currentUser;
+    if (!user) return;
+    await updateProfile(user, { displayName });
+    this._user.set(user);
+  }
+
   async login(email: string, password: string): Promise<void> {
     const { user } = await signInWithEmailAndPassword(this.auth, email, password);
     this._user.set(user);

@@ -90,6 +90,7 @@ export class AlertService {
     const plannedState = this.planned.activeState();
     if (
       !profile ||
+      this.profile.converting() ||
       !this.categories.loaded() ||
       budgetState?.status !== 'ready' ||
       spendingState?.status !== 'ready' ||
