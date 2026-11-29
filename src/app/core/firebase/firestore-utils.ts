@@ -1,4 +1,4 @@
-import { Firestore, Query, WriteBatch, onSnapshot, writeBatch } from 'firebase/firestore';
+import { DocumentReference, Firestore, Query, WriteBatch, onSnapshot, writeBatch } from 'firebase/firestore';
 import { Observable } from 'rxjs';
 
 /**
@@ -37,5 +37,30 @@ export async function commitInChunks(
     const batch = writeBatch(db);
     for (const operation of operations.slice(i, i + chunkSize)) operation(batch);
     await batch.commit();
+  }
+}
+
+/** Real-time listener on a single document. Emits null if the document does not exist. */
+export function listenToDoc<T>(ref: DocumentReference): Observable<T | null> {
+  return new Observable<T | null>((subscriber) =>
+    onSnapshot(
+      ref,
+      (snapshot) => subscriber.next(snapshot.exists() ? (snapshot.data() as T) : null),
+      (error) => subscriber.error(error),
+    ),
+  );
+}
+
+/** French message for a Firestore error shown in the UI. */
+export function firestoreErrorMessage(error: unknown): string {
+  switch ((error as { code?: string })?.code) {
+    case 'failed-precondition':
+      return 'Cette combinaison de filtres nécessite un index Firestore (en cours de création). Réessayez dans quelques minutes.';
+    case 'permission-denied':
+      return 'Accès refusé.';
+    case 'unavailable':
+      return 'Service indisponible : vérifiez votre connexion internet.';
+    default:
+      return 'Une erreur est survenue lors du chargement des données.';
   }
 }

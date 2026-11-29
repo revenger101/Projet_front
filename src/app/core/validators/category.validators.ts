@@ -1,10 +1,9 @@
 import { ValidatorFn } from '@angular/forms';
 import { Category } from '../models';
+import { normalizeText } from '../utils/text';
 
-/** Lowercase, trimmed, without accents: "  Éducation " and "education" are the same name. */
-export function normalizeName(value: string): string {
-  return value.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/\p{Diacritic}/gu, '');
-}
+/** Category names are compared without case, spaces or accents. */
+export const normalizeName = normalizeText;
 
 /** Required, and not only spaces (Validators.required accepts "   "). */
 export const notBlank: ValidatorFn = (control) =>
