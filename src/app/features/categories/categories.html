@@ -54,7 +54,20 @@
 
 <section aria-labelledby="tags-title">
   <h2 id="tags-title" class="section-title">Tags</h2>
-  <p class="placeholder">
-    Les tags se saisissent avec les transactions ; la liste de vos tags apparaîtra ici.
-  </p>
+  @if (transactions.knownTags().length) {
+    <p class="placeholder hint">
+      Tags utilisés dans vos 200 dernières dépenses. Cliquez sur un tag pour voir ses dépenses.
+    </p>
+    <mat-chip-set aria-label="Vos tags">
+      @for (stat of transactions.knownTags(); track stat.tag) {
+        <a mat-chip [routerLink]="['/transactions']" [queryParams]="{ tag: stat.tag }">
+          {{ stat.tag }} · {{ stat.count }}
+        </a>
+      }
+    </mat-chip-set>
+  } @else {
+    <p class="placeholder">
+      Aucun tag pour l'instant : ajoutez des tags à vos dépenses (ex. « vacances », « travail »).
+    </p>
+  }
 </section>
