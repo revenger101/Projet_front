@@ -32,3 +32,32 @@ export function formatMoney(minor: number, currency: CurrencyCode, locale = 'fr-
     maximumFractionDigits: decimals,
   }).format(fromMinorUnits(minor, currency));
 }
+
+/** Name shown next to each code in the currency picker. */
+export const CURRENCY_NAMES: Record<CurrencyCode, string> = {
+  TND: 'Dinar tunisien',
+  EUR: 'Euro',
+  USD: 'Dollar américain',
+};
+
+/** Accepted exchange rates when changing currency (1 old unit = rate new units). */
+export const MIN_RATE = 0.0001;
+export const MAX_RATE = 1000;
+
+/**
+ * Converts a stored amount to another currency at a fixed rate
+ * (1 `from` = `rate` `to`), handling the change of minor unit:
+ * 12500 millimes (12,500 TND) at 0.3 -> 375 cents (3,75 EUR).
+ * The result stays a positive integer (minimum 1 minor unit), as the rules require.
+ */
+export function convertMinorUnits(
+  minor: number,
+  from: CurrencyCode,
+  to: CurrencyCode,
+  rate: number,
+): number {
+  const shift = CURRENCY_DECIMALS[to] - CURRENCY_DECIMALS[from];
+  // Divide rather than multiply by 0.1: 12345 / 10 is exact, 12345 * 0.1 is not.
+  const value = shift >= 0 ? minor * rate * 10 ** shift : (minor * rate) / 10 ** -shift;
+  return Math.max(1, Math.round(value));
+}

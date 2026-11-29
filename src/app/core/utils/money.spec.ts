@@ -1,4 +1,4 @@
-import { formatMoney, fromMinorUnits, toMinorUnits } from './money';
+import { convertMinorUnits, formatMoney, fromMinorUnits, toMinorUnits } from './money';
 
 describe('money utils', () => {
   it('converts TND to millimes without floating-point errors', () => {
@@ -15,5 +15,19 @@ describe('money utils', () => {
     const text = formatMoney(12500, 'TND').replace(/\s/g, ' ');
     expect(text).toContain('12,500');
     expect(text).toContain('TND');
+  });
+
+  it('converts between currencies with a fixed rate and the right minor unit', () => {
+    // 12,500 TND at 1 TND = 0.3 EUR -> 3,75 EUR
+    expect(convertMinorUnits(12500, 'TND', 'EUR', 0.3)).toBe(375);
+    // 3,75 EUR at 1 EUR = 3.3 TND -> 12,375 TND
+    expect(convertMinorUnits(375, 'EUR', 'TND', 3.3)).toBe(12375);
+    // Same number of decimals: 10,00 EUR at 1.08 -> 10,80 USD
+    expect(convertMinorUnits(1000, 'EUR', 'USD', 1.08)).toBe(1080);
+  });
+
+  it('rounds to the nearest minor unit and never returns 0', () => {
+    expect(convertMinorUnits(12345, 'TND', 'EUR', 1)).toBe(1235);
+    expect(convertMinorUnits(1, 'TND', 'EUR', 0.3)).toBe(1);
   });
 });
