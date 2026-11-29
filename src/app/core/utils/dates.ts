@@ -63,3 +63,32 @@ export function periodRange(
       return { from: null, to: null };
   }
 }
+
+/** Same bounds (null-safe). Used as `equal` of computed ranges to avoid useless re-queries. */
+export function sameRange(a: DateRange, b: DateRange): boolean {
+  return a.from?.getTime() === b.from?.getTime() && a.to?.getTime() === b.to?.getTime();
+}
+
+/** true when `inner` lies entirely inside `outer` (an unbounded side never fits in a bounded one). */
+export function rangeContains(outer: DateRange, inner: DateRange): boolean {
+  const startsInside = !outer.from || (!!inner.from && inner.from >= outer.from);
+  const endsInside = !outer.to || (!!inner.to && inner.to <= outer.to);
+  return startsInside && endsInside;
+}
+
+/**
+ * Previous month up to the same day as `now` (1–29 Oct when now = 29 Nov),
+ * to compare "this month so far" with a period of the same length.
+ * Clamped to the end of the previous month (31 Mar -> the whole of February).
+ */
+export function previousMonthToDate(now = new Date()): DateRange {
+  const from = addMonths(now, -1);
+  const daysInPrevious = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+  const day = Math.min(now.getDate(), daysInPrevious);
+  return { from, to: new Date(from.getFullYear(), from.getMonth(), day + 1) };
+}
+
+/** "2026-11": month key used by budgets (spec: month AAAA-MM). */
+export function monthKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}

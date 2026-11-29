@@ -1,4 +1,4 @@
-import { addMonths, periodRange } from './dates';
+import { addMonths, monthKey, periodRange, previousMonthToDate, rangeContains } from './dates';
 
 describe('dates', () => {
   const now = new Date(2026, 10, 29, 15, 30); // 29 Nov 2026, 15:30
@@ -38,5 +38,29 @@ describe('dates', () => {
 
   it('all has no bounds', () => {
     expect(periodRange('all', now)).toEqual({ from: null, to: null });
+  });
+
+  it('previousMonthToDate stops at the same day of the previous month', () => {
+    expect(previousMonthToDate(now)).toEqual({
+      from: new Date(2026, 9, 1),
+      to: new Date(2026, 9, 30),
+    });
+    // 31 March -> February has 28 days: the whole of February
+    expect(previousMonthToDate(new Date(2026, 2, 31))).toEqual({
+      from: new Date(2026, 1, 1),
+      to: new Date(2026, 2, 1),
+    });
+  });
+
+  it('rangeContains', () => {
+    const year = { from: new Date(2026, 0, 1), to: new Date(2027, 0, 1) };
+    expect(rangeContains(year, periodRange('this_month', now))).toBe(true);
+    expect(rangeContains(year, periodRange('all', now))).toBe(false);
+    expect(rangeContains(year, { from: new Date(2025, 11, 1), to: new Date(2026, 1, 1) })).toBe(false);
+  });
+
+  it('monthKey pads the month', () => {
+    expect(monthKey(new Date(2026, 2, 5))).toBe('2026-03');
+    expect(monthKey(now)).toBe('2026-11');
   });
 });
