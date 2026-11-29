@@ -31,10 +31,7 @@ import { PERIOD_LABELS, PeriodPreset, periodRange } from '../../core/utils/dates
 import { formatMoney } from '../../core/utils/money';
 import { normalizeText } from '../../core/utils/text';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
-import {
-  TransactionDialog,
-  TransactionDialogData,
-} from './transaction-dialog/transaction-dialog';
+import { TransactionDialogLauncher } from './transaction-dialog/transaction-dialog-launcher';
 
 type SortKey = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';
 
@@ -93,6 +90,7 @@ export class Transactions {
   protected readonly currency = inject(ProfileService).currency;
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly transactionDialog = inject(TransactionDialogLauncher);
 
   protected readonly periodLabels = PERIOD_LABELS;
   protected readonly periods = Object.keys(PERIOD_LABELS) as PeriodPreset[];
@@ -217,11 +215,11 @@ export class Transactions {
   }
 
   protected openCreate(): void {
-    this.openForm({}, 'Dépense ajoutée.');
+    void this.transactionDialog.open();
   }
 
   protected openEdit(transaction: Transaction): void {
-    this.openForm({ transaction }, 'Dépense modifiée.');
+    void this.transactionDialog.open({ transaction });
   }
 
   protected async confirmDelete(transaction: Transaction): Promise<void> {
@@ -253,18 +251,6 @@ export class Transactions {
       console.error(error);
       this.notify('La suppression a échoué.');
     }
-  }
-
-  private openForm(data: TransactionDialogData, successMessage: string): void {
-    this.dialog
-      .open<TransactionDialog, TransactionDialogData, boolean>(TransactionDialog, {
-        data,
-        width: '560px',
-        maxWidth: '95vw',
-        autoFocus: 'first-tabbable',
-      })
-      .afterClosed()
-      .subscribe((saved) => saved && this.notify(successMessage));
   }
 
   private notify(message: string): void {

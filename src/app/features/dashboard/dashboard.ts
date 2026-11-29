@@ -5,13 +5,11 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { of, switchMap } from 'rxjs';
 import { UNKNOWN_CATEGORY_COLOR } from '../../core/data/default-categories';
 import { LoadState, valueOf, withLoadState } from '../../core/firebase/firestore-utils';
@@ -45,10 +43,7 @@ import {
   totalsByCategory,
 } from '../../core/utils/stats';
 import { plannedForecast } from '../../core/utils/planned';
-import {
-  TransactionDialog,
-  TransactionDialogData,
-} from '../transactions/transaction-dialog/transaction-dialog';
+import { TransactionDialogLauncher } from '../transactions/transaction-dialog/transaction-dialog-launcher';
 import { CategoryBarChart, ChartItem } from './charts/category-bar-chart';
 import { MonthlyChart } from './charts/monthly-chart';
 
@@ -95,8 +90,7 @@ export class Dashboard {
   private readonly categoryService = inject(CategoryService);
   private readonly profileService = inject(ProfileService);
   private readonly plannedService = inject(PlannedService);
-  private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly transactionDialog = inject(TransactionDialogLauncher);
 
   protected readonly currency = this.profileService.currency;
   protected readonly periodLabels = PERIOD_LABELS;
@@ -270,14 +264,6 @@ export class Dashboard {
 
   // ---------- Actions ----------
   protected openCreate(): void {
-    this.dialog
-      .open<TransactionDialog, TransactionDialogData, boolean>(TransactionDialog, {
-        data: {},
-        width: '560px',
-        maxWidth: '95vw',
-        autoFocus: 'first-tabbable',
-      })
-      .afterClosed()
-      .subscribe((saved) => saved && this.snackBar.open('Dépense ajoutée.', 'OK', { duration: 3000 }));
+    void this.transactionDialog.open();
   }
 }
