@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -25,7 +26,9 @@ import {
   budgetSummary,
   totalsByCategory,
 } from '../../core/utils/stats';
+import { BudgetGauge } from '../../shared/budget-gauge/budget-gauge';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
+import { injectResponsiveDialog } from '../../shared/dialog/responsive-dialog';
 import { BudgetDialog, BudgetDialogData } from './budget-dialog/budget-dialog';
 
 /** One category of the month, with or without a budget. */
@@ -65,8 +68,10 @@ function monthLabel(month: Date): string {
     MatButtonModule,
     MatCardModule,
     MatIconModule,
+    MatMenuModule,
     MatProgressBarModule,
     MatTooltipModule,
+    BudgetGauge,
   ],
   templateUrl: './budgets.html',
   styleUrl: './budgets.scss',
@@ -78,9 +83,16 @@ export class Budgets {
   private readonly profileService = inject(ProfileService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialogSize = injectResponsiveDialog();
 
   protected readonly currency = this.profileService.currency;
   protected readonly threshold = this.profileService.alertRatio;
+  /** A status is always shown with its icon, never by color alone. */
+  protected readonly statusIcon: Record<BudgetStatus, string> = {
+    ok: 'check_circle',
+    warning: 'warning',
+    exceeded: 'error',
+  };
 
   // ---------- Selected month ----------
   private readonly currentMonth = startOfMonth(new Date());
@@ -96,6 +108,18 @@ export class Budgets {
     () => ({ from: this.month(), to: addMonths(this.month(), 1) }),
     { equal: sameRange },
   );
+
+  /** Share of the month gone by: the mark on the gauges (current month only). */
+  protected readonly elapsed = computed(() => {
+    if (!this.isCurrentMonth()) return null;
+    const today = new Date();
+    return today.getDate() / new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  });
+  /** Days left in the current month, today included. */
+  protected readonly daysLeft = computed(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1;
+  });
 
   protected goTo(offset: number): void {
     this.month.update((m) => addMonths(m, offset));
@@ -158,7 +182,12 @@ export class Budgets {
     });
   });
 
-  protected readonly budgeted = computed(() => this.rows().filter((r) => r.limit !== null));
+  /** Budgets of the month, the most consumed first (those needing attention lead). */
+  protected readonly budgeted = computed(() =>
+    this.rows()
+      .filter((r) => r.limit !== null)
+      .sort((a, b) => b.ratio! - a.ratio!),
+  );
   protected readonly unbudgeted = computed(() => this.rows().filter((r) => r.limit === null));
   /** Spent in categories without a budget (not counted in the overall gauge). */
   protected readonly unbudgetedSpent = computed(() =>
@@ -166,11 +195,7 @@ export class Budgets {
   );
 
   /** Budgets at or above the threshold, exceeded ones first. */
-  protected readonly alerts = computed(() =>
-    this.budgeted()
-      .filter((r) => r.status !== 'ok')
-      .sort((a, b) => b.ratio! - a.ratio!),
-  );
+  protected readonly alerts = computed(() => this.budgeted().filter((r) => r.status !== 'ok'));
 
   protected readonly summary = computed(() => {
     // Only the budgets of existing categories (a deleted category's budgets are deleted too).
@@ -183,6 +208,11 @@ export class Budgets {
           status: budgetStatus(summary.ratio, this.threshold()),
           fill: Math.min(summary.ratio, 1),
           percent: Math.round(summary.ratio * 100),
+          /** Current month: what can still be spent each day. */
+          perDay:
+            this.isCurrentMonth() && summary.remaining > 0
+              ? Math.floor(summary.remaining / this.daysLeft())
+              : null,
         }
       : null;
   });
@@ -198,8 +228,7 @@ export class Budgets {
           limit: row.limit ?? undefined,
           spent: row.spent,
         },
-        width: '440px',
-        maxWidth: '95vw',
+        ...this.dialogSize('460px'),
       })
       .afterClosed()
       .subscribe((saved) => saved && this.snackBar.open('Budget enregistré.', 'OK', { duration: 3000 }));

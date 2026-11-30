@@ -1,4 +1,4 @@
-<h2 mat-dialog-title>{{ data.limit ? 'Modifier le budget' : 'Définir un budget' }} · {{ data.monthLabel }}</h2>
+<h2 mat-dialog-title>Budget de {{ data.monthLabel }}</h2>
 
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
@@ -9,7 +9,7 @@
       {{ data.category.name }}
     </div>
 
-    <mat-form-field class="full-width">
+    <mat-form-field class="full-width limit-field" appearance="outline">
       <mat-label>Budget du mois</mat-label>
       <input
         matInput
@@ -34,6 +34,19 @@
         </mat-error>
       }
     </mat-form-field>
+
+    @if (suggestions().length) {
+      <div class="suggestions">
+        <span class="suggestions-label" id="suggestions-label">Reprendre un montant</span>
+        <div class="suggestion-list" role="group" aria-labelledby="suggestions-label">
+          @for (s of suggestions(); track s.label) {
+            <button mat-stroked-button type="button" (click)="apply(s.amount)">
+              {{ s.label }} : {{ s.amount | money: currency() }}
+            </button>
+          }
+        </div>
+      </div>
+    }
 
     @if (error()) {
       <p class="form-error" role="alert">{{ error() }}</p>

@@ -2,8 +2,8 @@
   <div>
     <h1 class="page-title">Budgets</h1>
     <p class="subtitle">
-      Seuil d'alerte : {{ threshold() | percent: '1.0-0' }} ·
-      <a routerLink="/profile">modifier dans le profil</a>
+      Alerte à {{ threshold() | percent: '1.0-0' }} du budget.
+      <a routerLink="/profile">Modifier le seuil</a>
     </p>
   </div>
   <button mat-stroked-button type="button" [disabled]="copying() || loading()" (click)="copyPrevious()">
@@ -14,15 +14,17 @@
 
 <!-- ---------- Month selection ---------- -->
 <nav class="month-nav" aria-label="Choix du mois">
-  <button mat-icon-button type="button" aria-label="Mois précédent" matTooltip="Mois précédent" (click)="goTo(-1)">
-    <mat-icon>chevron_left</mat-icon>
-  </button>
-  <h2 class="month-label" aria-live="polite">{{ label() }}</h2>
-  <button mat-icon-button type="button" aria-label="Mois suivant" matTooltip="Mois suivant" (click)="goTo(1)">
-    <mat-icon>chevron_right</mat-icon>
-  </button>
+  <div class="month-switch">
+    <button mat-icon-button type="button" aria-label="Mois précédent" matTooltip="Mois précédent" (click)="goTo(-1)">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <h2 class="month-label" aria-live="polite">{{ label() }}</h2>
+    <button mat-icon-button type="button" aria-label="Mois suivant" matTooltip="Mois suivant" (click)="goTo(1)">
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+  </div>
   @if (!isCurrentMonth()) {
-    <button mat-button type="button" (click)="goToCurrent()">Mois en cours</button>
+    <button mat-button type="button" (click)="goToCurrent()">Revenir au mois en cours</button>
   }
 </nav>
 
@@ -37,46 +39,81 @@
 }
 
 @if (!loading()) {
-  <!-- ---------- Overall budget of the month ---------- -->
-  <mat-card appearance="outlined" class="summary">
+  <!-- ---------- The month as a whole ---------- -->
+  <section class="summary" aria-labelledby="summary-title">
+    <h2 class="visually-hidden" id="summary-title">Résumé du mois</h2>
     @if (summary(); as s) {
       <div class="figures">
-        <div>
-          <span class="figure-label">Budget total</span>
-          <span class="figure-value">{{ s.limit | money: currency() }}</span>
-        </div>
-        <div>
+        <div class="figure">
           <span class="figure-label">Dépensé</span>
           <span class="figure-value">{{ s.spent | money: currency() }}</span>
         </div>
-        <div>
+        <div class="figure">
+          <span class="figure-label">Budget total</span>
+          <span class="figure-value">{{ s.limit | money: currency() }}</span>
+        </div>
+        <div class="figure">
           <span class="figure-label">{{ s.remaining < 0 ? 'Dépassement' : 'Restant' }}</span>
           <span class="figure-value" [class.status-exceeded]="s.remaining < 0">
             {{ (s.remaining < 0 ? -s.remaining : s.remaining) | money: currency() }}
           </span>
         </div>
       </div>
-      <div
-        class="meter large"
-        role="progressbar"
-        aria-label="Budget total consommé"
-        aria-valuemin="0"
-        [attr.aria-valuemax]="s.percent > 100 ? s.percent : 100"
-        [attr.aria-valuenow]="s.percent"
-      >
-        <span class="meter-fill" [class]="'status-' + s.status" [style.width.%]="s.fill * 100"></span>
-      </div>
-      <p class="status-line" [class]="'status-' + s.status">
-        @switch (s.status) {
-          @case ('exceeded') { <mat-icon>error</mat-icon> Budget total dépassé · }
-          @case ('warning') { <mat-icon>warning</mat-icon> Seuil d'alerte atteint · }
+
+      <app-budget-gauge
+        class="summary-gauge"
+        label="Budget total consommé"
+        [ratio]="s.ratio"
+        [status]="s.status"
+        [elapsed]="elapsed()"
+      />
+      <div class="legend" aria-hidden="true">
+        <span><span class="meter-fill key" [class]="'status-' + s.status"></span>{{ s.percent }} % du budget</span>
+        @if (elapsed() !== null) {
+          <span><span class="key key-mark"></span>{{ elapsed()! | percent: '1.0-0' }} du mois écoulé</span>
         }
-        {{ s.ratio | percent: '1.0-0' }} consommé
+      </div>
+
+      <p class="status-line">
+        <mat-icon class="filled" [class]="'status-' + s.status">{{ statusIcon[s.status] }}</mat-icon>
+        <span>
+          @if (s.remaining < 0) {
+            Budget total dépassé de <strong>{{ -s.remaining | money: currency() }}</strong>.
+          } @else if (s.perDay !== null && daysLeft() > 1) {
+            Vous pouvez encore dépenser <strong>{{ s.perDay | money: currency() }}</strong> par jour jusqu'à la
+            fin du mois.
+          } @else if (s.status === 'warning') {
+            Seuil d'alerte atteint sur le budget total.
+          } @else {
+            Budget total respecté.
+          }
+        </span>
       </p>
+
+      @if (alerts().length) {
+        <div class="watch">
+          <h3 class="watch-title">À surveiller</h3>
+          <ul>
+            @for (row of alerts(); track row.category.id) {
+              <li>
+                <mat-icon class="filled" [class]="'status-' + row.status">{{ statusIcon[row.status!] }}</mat-icon>
+                <span>
+                  <strong>{{ row.category.name }}</strong>
+                  @if (row.status === 'exceeded') {
+                    dépassé de {{ row.spent - row.limit! | money: currency() }}
+                  } @else {
+                    à {{ row.ratio | percent: '1.0-0' }}, il reste {{ row.limit! - row.spent | money: currency() }}
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
       @if (unbudgetedSpent() > 0) {
         <p class="hint">
-          + {{ unbudgetedSpent() | money: currency() }} dépensés dans des catégories sans budget
-          (non comptés ci-dessus).
+          {{ unbudgetedSpent() | money: currency() }} dépensés dans des catégories sans budget, non comptés ici.
         </p>
       }
     } @else {
@@ -85,117 +122,93 @@
         <div>
           <p><strong>Aucun budget pour {{ label().toLowerCase() }}.</strong></p>
           <p class="hint">
-            Définissez un budget pour chaque catégorie ci-dessous, ou copiez ceux du mois précédent.
+            Fixez un plafond pour une catégorie ci-dessous, ou copiez les budgets de
+            {{ previousLabel().toLowerCase() }}.
           </p>
         </div>
       </div>
     }
-  </mat-card>
+  </section>
 
-  <!-- ---------- Alerts (threshold reached / exceeded) ---------- -->
-  @if (alerts().length) {
-    <section class="alerts" aria-labelledby="alerts-title">
-      <h2 class="section-title" id="alerts-title">Alertes</h2>
-      <ul role="list">
-        @for (row of alerts(); track row.category.id) {
-          <li class="alert" [class]="'status-' + row.status">
-            @if (row.status === 'exceeded') {
-              <mat-icon>error</mat-icon>
-              <span>
-                <strong>{{ row.category.name }}</strong> : budget dépassé de
-                {{ row.spent - row.limit! | money: currency() }} ({{ row.ratio | percent: '1.0-0' }}).
+  <!-- ---------- One card per budget ---------- -->
+  @if (budgeted().length) {
+    <section aria-labelledby="budgeted-title">
+      <h2 class="section-title" id="budgeted-title">Par catégorie</h2>
+      <ul class="cards">
+        @for (row of budgeted(); track row.category.id) {
+          <li class="card" [class]="'is-' + row.status">
+            <div class="card-head">
+              <span class="category-avatar small" [style.background-color]="row.category.color">
+                <mat-icon>{{ row.category.icon }}</mat-icon>
               </span>
-            } @else {
-              <mat-icon>warning</mat-icon>
+              <a class="name" routerLink="/transactions" [queryParams]="{ category: row.category.id }">
+                {{ row.category.name }}
+              </a>
+              <button
+                mat-icon-button
+                type="button"
+                class="card-menu"
+                [matMenuTriggerFor]="cardMenu"
+                [attr.aria-label]="'Actions pour le budget ' + row.category.name"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #cardMenu="matMenu" xPosition="before">
+                <button mat-menu-item type="button" (click)="openEdit(row)">
+                  <mat-icon>edit</mat-icon>
+                  Modifier le budget
+                </button>
+                <a mat-menu-item routerLink="/transactions" [queryParams]="{ category: row.category.id }">
+                  <mat-icon>receipt_long</mat-icon>
+                  Voir les dépenses
+                </a>
+                <button mat-menu-item type="button" (click)="confirmDelete(row)">
+                  <mat-icon>delete</mat-icon>
+                  Supprimer le budget
+                </button>
+              </mat-menu>
+            </div>
+
+            <p class="card-amounts">
+              <span class="spent">{{ row.spent | money: currency() }}</span>
+              <button
+                type="button"
+                class="limit"
+                [attr.aria-label]="'Modifier le budget ' + row.category.name + ' : ' + (row.limit! | money: currency())"
+                (click)="openEdit(row)"
+              >
+                sur {{ row.limit! | money: currency() }}
+                <mat-icon>edit</mat-icon>
+              </button>
+            </p>
+
+            <app-budget-gauge
+              [label]="'Budget ' + row.category.name + ' consommé'"
+              [ratio]="row.ratio!"
+              [status]="row.status!"
+              [elapsed]="elapsed()"
+            />
+
+            <p class="card-status">
+              <mat-icon class="filled" [class]="'status-' + row.status">{{ statusIcon[row.status!] }}</mat-icon>
               <span>
-                <strong>{{ row.category.name }}</strong> : {{ row.ratio | percent: '1.0-0' }} du budget
-                consommé (seuil {{ threshold() | percent: '1.0-0' }}), reste
-                {{ row.limit! - row.spent | money: currency() }}.
+                @switch (row.status) {
+                  @case ('exceeded') {
+                    Dépassé de {{ row.spent - row.limit! | money: currency() }}
+                  }
+                  @case ('warning') {
+                    Seuil atteint, reste {{ row.limit! - row.spent | money: currency() }}
+                  }
+                  @default {
+                    Reste {{ row.limit! - row.spent | money: currency() }}
+                  }
+                }
               </span>
-            }
+              <span class="percent">{{ row.ratio | percent: '1.0-0' }}</span>
+            </p>
           </li>
         }
       </ul>
-    </section>
-  }
-
-  <!-- ---------- Categories with a budget ---------- -->
-  @if (budgeted().length) {
-    <section aria-labelledby="budgeted-title">
-      <h2 class="section-title" id="budgeted-title">Budgets par catégorie</h2>
-      <mat-card appearance="outlined">
-        <ul class="rows" role="list">
-          @for (row of budgeted(); track row.category.id) {
-            <li class="row">
-              <span class="category-avatar" [style.background-color]="row.category.color">
-                <mat-icon>{{ row.category.icon }}</mat-icon>
-              </span>
-              <div class="row-main">
-                <div class="row-head">
-                  <a
-                    class="name"
-                    routerLink="/transactions"
-                    [queryParams]="{ category: row.category.id }"
-                    [attr.aria-label]="row.category.name + ' : voir les dépenses'"
-                  >
-                    {{ row.category.name }}
-                  </a>
-                  <span class="amounts">
-                    {{ row.spent | money: currency() }}
-                    <span class="of">/ {{ row.limit! | money: currency() }}</span>
-                  </span>
-                </div>
-                <div
-                  class="meter"
-                  role="progressbar"
-                  [attr.aria-label]="'Budget ' + row.category.name + ' consommé'"
-                  aria-valuemin="0"
-                  [attr.aria-valuemax]="row.percent > 100 ? row.percent : 100"
-                  [attr.aria-valuenow]="row.percent"
-                >
-                  <span class="meter-fill" [class]="'status-' + row.status" [style.width.%]="row.fill * 100"></span>
-                </div>
-                <span class="row-status" [class]="'status-' + row.status">
-                  @switch (row.status) {
-                    @case ('exceeded') {
-                      <mat-icon>error</mat-icon>
-                      Dépassé de {{ row.spent - row.limit! | money: currency() }}
-                    }
-                    @case ('warning') {
-                      <mat-icon>warning</mat-icon>
-                      Seuil atteint · reste {{ row.limit! - row.spent | money: currency() }}
-                    }
-                    @default {
-                      Reste {{ row.limit! - row.spent | money: currency() }}
-                    }
-                  }
-                  <span class="percent">{{ row.ratio | percent: '1.0-0' }}</span>
-                </span>
-              </div>
-              <div class="row-actions">
-                <button
-                  mat-icon-button
-                  type="button"
-                  matTooltip="Modifier"
-                  [attr.aria-label]="'Modifier le budget ' + row.category.name"
-                  (click)="openEdit(row)"
-                >
-                  <mat-icon>edit</mat-icon>
-                </button>
-                <button
-                  mat-icon-button
-                  type="button"
-                  matTooltip="Supprimer"
-                  [attr.aria-label]="'Supprimer le budget ' + row.category.name"
-                  (click)="confirmDelete(row)"
-                >
-                  <mat-icon>delete</mat-icon>
-                </button>
-              </div>
-            </li>
-          }
-        </ul>
-      </mat-card>
     </section>
   }
 
@@ -203,27 +216,30 @@
   @if (unbudgeted().length) {
     <section aria-labelledby="unbudgeted-title">
       <h2 class="section-title" id="unbudgeted-title">Sans budget</h2>
-      <mat-card appearance="outlined">
-        <ul class="rows" role="list">
-          @for (row of unbudgeted(); track row.category.id) {
-            <li class="row compact">
-              <span class="category-avatar small" [style.background-color]="row.category.color">
-                <mat-icon>{{ row.category.icon }}</mat-icon>
+      <ul class="rows">
+        @for (row of unbudgeted(); track row.category.id) {
+          <li class="row">
+            <span class="category-avatar small" [style.background-color]="row.category.color">
+              <mat-icon>{{ row.category.icon }}</mat-icon>
+            </span>
+            <span class="row-main">
+              <span class="row-name">{{ row.category.name }}</span>
+              <span class="hint">
+                {{ row.spent > 0 ? (row.spent | money: currency()) + ' dépensés' : 'Aucune dépense' }}
               </span>
-              <div class="row-main">
-                <span class="name">{{ row.category.name }}</span>
-                <span class="hint">
-                  {{ row.spent > 0 ? (row.spent | money: currency()) + ' dépensés' : 'Aucune dépense' }}
-                </span>
-              </div>
-              <button mat-button type="button" (click)="openEdit(row)">
-                <mat-icon>add</mat-icon>
-                Définir
-              </button>
-            </li>
-          }
-        </ul>
-      </mat-card>
+            </span>
+            <button
+              mat-stroked-button
+              type="button"
+              [attr.aria-label]="'Définir un budget pour ' + row.category.name"
+              (click)="openEdit(row)"
+            >
+              <mat-icon>add</mat-icon>
+              Définir
+            </button>
+          </li>
+        }
+      </ul>
     </section>
   }
 }

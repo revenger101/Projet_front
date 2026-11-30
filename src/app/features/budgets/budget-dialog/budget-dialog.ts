@@ -1,4 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { formatDate } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,6 +11,8 @@ import { Category } from '../../../core/models';
 import { MoneyPipe } from '../../../core/pipes/money.pipe';
 import { BudgetService } from '../../../core/services/budget.service';
 import { ProfileService } from '../../../core/services/profile.service';
+import { TransactionService } from '../../../core/services/transaction.service';
+import { addMonths, monthKey } from '../../../core/utils/dates';
 import {
   CURRENCY_DECIMALS,
   MAX_AMOUNT,
@@ -50,6 +54,30 @@ export interface BudgetDialogData {
       margin-bottom: 20px;
       font: var(--mat-sys-title-small);
     }
+
+    .limit-field input {
+      font-family: var(--app-font-display);
+      font-size: 1.5rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .suggestions {
+      margin: 12px 0 4px;
+    }
+
+    .suggestion-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .suggestions-label {
+      display: block;
+      margin-bottom: 6px;
+      font: var(--mat-sys-label-medium);
+      color: var(--app-muted);
+    }
   `,
 })
 export class BudgetDialog {
@@ -63,6 +91,12 @@ export class BudgetDialog {
   protected readonly saving = signal(false);
   protected readonly error = signal('');
 
+  // ---------- Suggestions from the previous month (one tap fills the field) ----------
+  private readonly previousMonth = addMonths(new Date(`${this.data.month}-01T00:00:00`), -1);
+  protected readonly previousLabel = formatDate(this.previousMonth, 'MMMM', 'fr');
+  protected readonly suggestions = signal<{ label: string; amount: number }[]>([]);
+  private readonly transactionService = inject(TransactionService);
+
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly form = this.fb.group({
     limit: this.fb.control<number | null>(
@@ -75,6 +109,41 @@ export class BudgetDialog {
       ],
     ),
   });
+
+  constructor() {
+    void this.loadSuggestions();
+  }
+
+  /** Last month's budget and spending in this category (read once; optional). */
+  private async loadSuggestions(): Promise<void> {
+    const categoryId = this.data.category.id;
+    try {
+      const [budgets, transactions] = await Promise.all([
+        firstValueFrom(this.service.listenMonth(monthKey(this.previousMonth))),
+        this.transactionService.listRange({
+          from: this.previousMonth,
+          to: addMonths(this.previousMonth, 1),
+        }),
+      ]);
+      const list: { label: string; amount: number }[] = [];
+      const lastLimit = budgets.find((b) => b.categoryId === categoryId)?.limit;
+      if (lastLimit) list.push({ label: `Budget de ${this.previousLabel}`, amount: lastLimit });
+      const spent = transactions
+        .filter((t) => t.categoryId === categoryId)
+        .reduce((sum, t) => sum + t.amount, 0);
+      if (spent > 0) list.push({ label: `Dépensé en ${this.previousLabel}`, amount: spent });
+      this.suggestions.set(list);
+    } catch (error) {
+      // The suggestions are only a shortcut: the form works without them.
+      console.warn('Budget suggestions unavailable', error);
+    }
+  }
+
+  protected apply(amount: number): void {
+    const control = this.form.controls.limit;
+    control.setValue(fromMinorUnits(amount, this.currency()));
+    control.markAsDirty();
+  }
 
   protected async save(): Promise<void> {
     if (this.form.invalid) {

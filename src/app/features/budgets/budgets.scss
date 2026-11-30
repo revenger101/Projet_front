@@ -5,37 +5,45 @@
 .subtitle {
   margin: 4px 0 0;
   font: var(--mat-sys-body-medium);
-  color: var(--mat-sys-on-surface-variant);
-
-  a {
-    color: var(--mat-sys-primary);
-  }
+  color: var(--app-muted);
 }
 
 .hint {
   margin: 0;
   font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
-section {
-  margin-top: 24px;
+section + section {
+  margin-top: 32px;
 }
 
 /* ---------- Month selection ---------- */
 
 .month-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 8px 12px;
   margin-bottom: 8px;
 }
 
+.month-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-card);
+}
+
 .month-label {
-  min-width: 160px;
+  min-width: 150px;
   margin: 0;
   text-align: center;
-  font: var(--mat-sys-title-large);
+  font: var(--mat-sys-title-medium);
+  font-family: var(--app-font-display);
+  font-weight: 600;
 }
 
 .progress-slot {
@@ -43,61 +51,136 @@ section {
   margin-bottom: 12px;
 }
 
-/* ---------- Overall budget ---------- */
+/* ---------- The month as a whole ---------- */
 
 .summary {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px;
+  padding: 24px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-card);
 }
 
 .figures {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: 16px 48px;
+  margin-bottom: 4px;
+}
 
-  > div {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  // The amount spent leads; the two others follow in a smaller size.
+  &:first-child .figure-value {
+    font-size: 2.25rem;
+    letter-spacing: -0.03em;
   }
 }
 
 .figure-label {
   font: var(--mat-sys-label-large);
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
 .figure-value {
-  font: var(--mat-sys-headline-small);
+  font-family: var(--app-font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
-.meter.large {
+.summary-gauge {
+  --gauge-height: 12px;
+  margin: 4px 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font: var(--mat-sys-body-small);
+  color: var(--app-muted);
+}
+
+.key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.key-mark {
+  width: 3px;
   height: 12px;
-  border-radius: 6px;
+  border-radius: 2px;
+  background: var(--app-ink);
+  vertical-align: -2px;
 }
 
 .status-line,
-.row-status,
-.alert {
+.watch li,
+.card-status {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 8px;
 
   mat-icon {
     flex: none;
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
   }
 }
 
 .status-line {
-  margin: 0;
-  font: var(--mat-sys-body-medium);
-  color: var(--mat-sys-on-surface-variant);
+  margin: 4px 0 0;
+  font: var(--mat-sys-body-large);
+
+  strong {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.status-ok {
+  color: var(--status-good);
+}
+
+.watch {
+  padding-top: 12px;
+  border-top: 1px solid var(--app-line);
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    font: var(--mat-sys-body-medium);
+  }
+
+  strong {
+    font-weight: 600;
+  }
+}
+
+.watch-title {
+  margin: 0 0 8px;
+  font: var(--mat-sys-title-small);
+  font-family: var(--app-font-text);
 }
 
 .empty {
@@ -106,7 +189,7 @@ section {
   gap: 16px;
 
   > mat-icon {
-    color: var(--mat-sys-on-surface-variant);
+    color: var(--app-muted);
   }
 
   p {
@@ -114,122 +197,152 @@ section {
   }
 }
 
-/* ---------- Alerts ---------- */
+/* ---------- One card per budget ---------- */
 
-.alerts ul {
-  list-style: none;
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
   margin: 0;
   padding: 0;
+  list-style: none;
+}
+
+.card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  padding: 16px 12px 18px 18px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-md);
+  background: var(--app-card);
+
+  // Exceeded: the edge takes the status color (also said by the icon + text).
+  &.is-exceeded {
+    box-shadow: inset 4px 0 0 var(--status-exceeded);
+  }
 }
 
-.alert {
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px 16px;
-  border-radius: 8px;
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--mat-sys-title-small);
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.card-menu {
+  margin: -8px 0;
+}
+
+.card-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  padding-right: 6px;
+}
+
+.spent {
+  font-family: var(--app-font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+// The limit is the quick way to edit the budget.
+.limit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: none;
+  color: var(--app-muted);
   font: var(--mat-sys-body-medium);
-  background: var(--mat-sys-surface-container);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
 
-  &.status-warning {
-    border-left: 4px solid var(--status-warning-fill);
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    opacity: 0.7;
   }
 
-  &.status-exceeded {
-    border-left: 4px solid var(--status-exceeded);
+  &:hover {
+    background: var(--mat-sys-surface-container);
+    color: var(--app-ink);
   }
 
-  span {
-    color: var(--mat-sys-on-surface);
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
   }
 }
 
-/* ---------- Category rows ---------- */
+.card-status {
+  align-items: center;
+  margin: 0;
+  padding-right: 6px;
+  font: var(--mat-sys-body-medium);
+
+  .percent {
+    margin-left: auto;
+    font: var(--mat-sys-label-large);
+    color: var(--app-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ---------- Categories without a budget ---------- */
 
 .rows {
-  list-style: none;
   margin: 0;
   padding: 4px 0;
+  list-style: none;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-md);
+  background: var(--app-card);
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
+  gap: 14px;
+  padding: 10px 16px;
 
   & + & {
-    border-top: 1px solid var(--mat-sys-outline-variant);
-  }
-
-  &.compact {
-    padding: 8px 16px;
+    border-top: 1px solid var(--app-line);
   }
 }
 
 .row-main {
+  display: flex;
   flex: 1;
-  min-width: 0;
-  display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
+  min-width: 0;
 }
 
-.row-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.name {
+.row-name {
   font: var(--mat-sys-title-small);
-  color: inherit;
-  text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-a.name:hover {
-  text-decoration: underline;
-}
-
-.amounts {
-  font: var(--mat-sys-title-small);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-
-  .of {
-    font: var(--mat-sys-body-small);
-    color: var(--mat-sys-on-surface-variant);
-  }
-}
-
-.row-status {
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-
-  &.status-warning {
-    color: var(--status-warning);
-  }
-
-  &.status-exceeded {
-    color: var(--status-exceeded);
-  }
-
-  .percent {
-    margin-left: auto;
-    color: var(--mat-sys-on-surface-variant);
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.row-actions {
-  display: flex;
-  flex: none;
 }
 
 .category-avatar.small {
@@ -243,14 +356,20 @@ a.name:hover {
   }
 }
 
-@media (max-width: 600px) {
-  .row {
-    gap: 12px;
-    padding: 12px;
+@media (max-width: 599.98px) {
+  .summary {
+    padding: 20px 16px;
   }
 
-  .row-actions .mat-mdc-icon-button {
-    --mat-icon-button-state-layer-size: 40px;
-    padding: 8px;
+  .figures {
+    gap: 12px 28px;
+  }
+
+  .figure:first-child {
+    flex-basis: 100%;
+  }
+
+  .row {
+    padding: 10px 12px;
   }
 }
