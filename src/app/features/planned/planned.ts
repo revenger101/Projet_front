@@ -3,7 +3,6 @@ import { DatePipe, formatDate } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -16,7 +15,7 @@ import { MoneyPipe } from '../../core/pipes/money.pipe';
 import { CategoryService } from '../../core/services/category.service';
 import { PaymentReceipt, PlannedService } from '../../core/services/planned.service';
 import { ProfileService } from '../../core/services/profile.service';
-import { addMonths, startOfDay } from '../../core/utils/dates';
+import { addDays, addMonths, startOfDay } from '../../core/utils/dates';
 import { formatMoney } from '../../core/utils/money';
 import {
   Due,
@@ -26,11 +25,15 @@ import {
   plannedForecast,
 } from '../../core/utils/planned';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
+import { injectResponsiveDialog } from '../../shared/dialog/responsive-dialog';
 import { PayDialog, PayDialogData } from './pay-dialog/pay-dialog';
 import { PlannedDialog, PlannedDialogData } from './planned-dialog/planned-dialog';
 
 /** Paid one-off expenses shown under "Payées récemment". */
 const PAID_SHOWN = 10;
+
+/** The summary looks this many days ahead (a rolling window: still useful on the 30th). */
+const HORIZON_DAYS = 30;
 
 interface PlannedRow {
   item: PlannedExpense;
@@ -42,14 +45,25 @@ interface PlannedRow {
 }
 
 interface PlannedGroup {
+  id: string;
   title: string;
   rows: PlannedRow[];
 }
 
+/** One day of the 30-day strip that has something to pay. */
+interface StripMark {
+  /** Position on the strip, 0–100 (%). */
+  left: number;
+  /** Dot diameter in px: grows with the amount. */
+  size: number;
+  overdue: boolean;
+  title: string;
+}
+
 /**
  * Planned expenses (spec 3.9): one-off or monthly (rent, subscriptions).
- * "Payée" creates the matching transaction; what is left to pay this month
- * is added to the dashboard forecast.
+ * Shown as a timeline (late, next 7 days, later); "Payer" creates the
+ * matching transaction. What is left to pay this month feeds the dashboard forecast.
  */
 @Component({
   selector: 'app-planned',
@@ -58,7 +72,6 @@ interface PlannedGroup {
     MoneyPipe,
     RouterLink,
     MatButtonModule,
-    MatCardModule,
     MatIconModule,
     MatMenuModule,
     MatProgressBarModule,
@@ -71,13 +84,16 @@ export class Planned {
   private readonly service = inject(PlannedService);
   private readonly categoryService = inject(CategoryService);
   private readonly dialog = inject(MatDialog);
+  private readonly dialogSize = injectResponsiveDialog();
   private readonly snackBar = inject(MatSnackBar);
   protected readonly currency = inject(ProfileService).currency;
 
   protected readonly today = startOfDay(new Date());
-  /** First day of next month: end (excluded) of "this month". */
-  protected readonly monthEnd = addMonths(this.today, 1);
-  protected readonly lastDayOfMonth = new Date(this.monthEnd.getTime() - 86_400_000);
+  /** End (excluded) of the summary window. */
+  protected readonly horizon = addDays(this.today, HORIZON_DAYS);
+  protected readonly horizonLast = addDays(this.horizon, -1);
+  /** First day of next month: marked on the strip when inside the window. */
+  private readonly nextMonth = addMonths(this.today, 1);
 
   // ---------- Data ----------
   private readonly paidState = toSignal(
@@ -111,19 +127,16 @@ export class Planned {
 
   /** Rows are already sorted by due date (Firestore orderBy). */
   protected readonly groups = computed<PlannedGroup[]>(() => {
-    const overdue: PlannedRow[] = [];
-    const thisMonth: PlannedRow[] = [];
-    const later: PlannedRow[] = [];
+    const groups: PlannedGroup[] = [
+      { id: 'overdue', title: 'En retard', rows: [] },
+      { id: 'week', title: 'Dans les 7 jours', rows: [] },
+      { id: 'later', title: 'Plus tard', rows: [] },
+    ];
     for (const row of this.rows()) {
-      if (row.due.state === 'overdue') overdue.push(row);
-      else if (row.dueDate < this.monthEnd) thisMonth.push(row);
-      else later.push(row);
+      const index = row.due.state === 'overdue' ? 0 : row.due.state === 'later' ? 2 : 1;
+      groups[index].rows.push(row);
     }
-    return [
-      { title: 'En retard', rows: overdue },
-      { title: 'Ce mois-ci', rows: thisMonth },
-      { title: 'Plus tard', rows: later },
-    ].filter((g) => g.rows.length > 0);
+    return groups.filter((g) => g.rows.length > 0);
   });
 
   protected readonly paid = computed(() => {
@@ -135,15 +148,64 @@ export class Planned {
     }));
   });
 
-  // ---------- Key figures ----------
+  // ---------- Summary ----------
   protected readonly forecast = computed(() =>
-    plannedForecast(this.service.active(), this.today, this.monthEnd),
+    plannedForecast(this.service.active(), this.today, this.horizon),
   );
   protected readonly monthly = computed(() => monthlyCommitment(this.service.active()));
   protected readonly monthlyCount = computed(
     () => this.service.active().filter((i) => i.recurrence === 'monthly').length,
   );
   protected readonly next = computed(() => this.rows().find((r) => r.due.state !== 'overdue'));
+
+  /** The next 30 days as a strip: one dot per day with something to pay, late ones at the start. */
+  protected readonly strip = computed(() => {
+    const byDay = new Map<number, { amount: number; labels: string[]; overdue: boolean }>();
+    for (const item of this.service.active()) {
+      for (const date of occurrencesBefore(item, this.horizon)) {
+        const offset = Math.max(0, dueState(date, this.today).days);
+        const overdue = date < this.today;
+        const key = overdue ? -1 : offset;
+        const day = byDay.get(key) ?? { amount: 0, labels: [], overdue };
+        day.amount += item.amount;
+        day.labels.push(item.label);
+        byDay.set(key, day);
+      }
+    }
+    const largest = Math.max(1, ...[...byDay.values()].map((d) => d.amount));
+    const currency = this.currency();
+    const marks: StripMark[] = [...byDay.entries()].map(([key, day]) => ({
+      left: (Math.max(0, key) / (HORIZON_DAYS - 1)) * 100,
+      size: Math.round(10 + 10 * Math.sqrt(day.amount / largest)),
+      overdue: day.overdue,
+      title:
+        (day.overdue
+          ? 'En retard'
+          : formatDate(addDays(this.today, key), 'EEEE d MMMM', 'fr')) +
+        ` : ${day.labels.join(', ')} (${formatMoney(day.amount, currency)})`,
+    }));
+    const monthOffset = dueState(this.nextMonth, this.today).days;
+    return {
+      marks,
+      month:
+        monthOffset > 0 && monthOffset < HORIZON_DAYS
+          ? { left: (monthOffset / (HORIZON_DAYS - 1)) * 100, date: this.nextMonth }
+          : null,
+    };
+  });
+
+  /** "Demain", "Dans 5 jours", "En retard de 3 jours"… */
+  protected when(row: PlannedRow): string {
+    const days = row.due.days;
+    switch (row.due.state) {
+      case 'overdue':
+        return `En retard de ${-days} jour${days < -1 ? 's' : ''}`;
+      case 'today':
+        return "Aujourd'hui";
+      default:
+        return days === 1 ? 'Demain' : `Dans ${days} jours`;
+    }
+  }
 
   // ---------- Actions ----------
   protected openCreate(): void {
@@ -158,8 +220,7 @@ export class Planned {
     this.dialog
       .open<PlannedDialog, PlannedDialogData, boolean>(PlannedDialog, {
         data,
-        width: '520px',
-        maxWidth: '95vw',
+        ...this.dialogSize('520px'),
       })
       .afterClosed()
       .subscribe((saved) => saved && this.snackBar.open(message, 'OK', { duration: 3000 }));
@@ -169,14 +230,13 @@ export class Planned {
     this.dialog
       .open<PayDialog, PayDialogData, PaymentReceipt>(PayDialog, {
         data: { planned: row.item, category: row.category },
-        width: '520px',
-        maxWidth: '95vw',
+        ...this.dialogSize('480px'),
       })
       .afterClosed()
       .subscribe((receipt) => {
         if (!receipt) return;
         this.snackBar
-          .open(`Dépense « ${row.item.label} » ajoutée à vos transactions.`, 'Annuler', {
+          .open(`Paiement enregistré : « ${row.item.label} » est dans vos dépenses.`, 'Annuler', {
             duration: 8000,
           })
           .onAction()

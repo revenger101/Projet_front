@@ -5,18 +5,17 @@
 .subtitle {
   margin: 4px 0 0;
   font: var(--mat-sys-body-medium);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.subtitle a,
-.hint a {
-  color: var(--mat-sys-primary);
+  color: var(--app-muted);
 }
 
 .hint {
-  margin: -4px 0 12px;
+  margin: 0;
   font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
+}
+
+section + section {
+  margin-top: 32px;
 }
 
 .progress-slot {
@@ -24,59 +23,250 @@
   margin-bottom: 12px;
 }
 
-/* ---------- Lists ---------- */
+/* ---------- The next 30 days ---------- */
 
-.group {
-  margin-top: 24px;
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-card);
+}
 
-  .section-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 48px;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  &:first-child .figure-value {
+    font-size: 2.25rem;
+    letter-spacing: -0.03em;
   }
+}
+
+.figure-label {
+  font: var(--mat-sys-label-large);
+  color: var(--app-muted);
+}
+
+.figure-note {
+  font: var(--mat-sys-body-small);
+  color: var(--app-muted);
+}
+
+.figure-value {
+  font-family: var(--app-font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+// 30 days, one dot per day with something to pay (bigger = larger amount).
+.strip {
+  margin: 8px 0 0;
+}
+
+.strip-track {
+  position: relative;
+  height: 24px;
+  margin: 18px 12px 0;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 11px -12px auto;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--app-line);
+  }
+}
+
+.strip-month {
+  position: absolute;
+  top: -18px;
+  bottom: 0;
+  border-left: 1px dashed var(--app-muted);
+
+  span {
+    position: absolute;
+    top: -2px;
+    left: 4px;
+    font: var(--mat-sys-label-small);
+    color: var(--app-muted);
+    white-space: nowrap;
+  }
+
+  // Near the end of the strip: the label goes on the left of the line.
+  &.end span {
+    left: auto;
+    right: 4px;
+  }
+}
+
+.strip-dot {
+  position: absolute;
+  top: 12px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary);
+  box-shadow: 0 0 0 2px var(--app-card);
+  transform: translate(-50%, -50%);
+
+  &.overdue {
+    background: var(--status-exceeded);
+  }
+}
+
+.strip-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font: var(--mat-sys-label-small);
+  color: var(--app-muted);
+}
+
+.status-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 0;
+  font: var(--mat-sys-body-large);
+
+  mat-icon {
+    flex: none;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+}
+
+.status-ok {
+  color: var(--status-good);
+}
+
+.empty {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+
+  > mat-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  .hint {
+    max-width: 520px;
+    margin-bottom: 16px;
+  }
+}
+
+/* ---------- Timeline ---------- */
+
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .count {
   padding: 0 8px;
-  border-radius: 10px;
+  border-radius: var(--app-radius-pill);
   font: var(--mat-sys-label-medium);
   line-height: 20px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
   background: var(--mat-sys-surface-container-high);
 }
 
-.planned-list {
-  list-style: none;
+.timeline {
   margin: 0;
-  padding: 0;
+  padding: 4px 0;
+  list-style: none;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-md);
+  background: var(--app-card);
 }
 
-.planned-row {
+.item {
+  position: relative;
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'tile main amount actions';
   align-items: center;
   gap: 4px 16px;
-  padding: 12px 16px;
+  padding: 12px 12px 12px 16px;
 
-  & + & {
-    border-top: 1px solid var(--mat-sys-outline-variant);
-  }
-
-  @media (max-width: 600px) {
-    grid-template-columns: auto 1fr auto;
-
-    .actions {
-      grid-column: 2 / -1;
-      justify-content: flex-end;
-    }
+  // The rail: links each date to the next one.
+  &:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 39px;
+    top: 68px;
+    bottom: -8px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--app-line);
   }
 }
 
-.main {
+// Calendar tile: the date is what this page is about.
+.tile {
+  grid-area: tile;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 52px;
+  border-radius: var(--app-radius-sm);
+  background: var(--mat-sys-surface-container);
+  line-height: 1;
+}
+
+.tile-day {
+  font-family: var(--app-font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-month {
+  margin-top: 3px;
+  font: var(--mat-sys-label-small);
+  color: inherit;
+  opacity: 0.75;
+}
+
+.is-today .tile {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.is-overdue .tile {
+  background: color-mix(in srgb, var(--status-exceeded) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--status-exceeded);
+  color: var(--status-exceeded);
+}
+
+.is-paid .tile {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--app-line);
+  color: var(--app-muted);
+}
+
+.item-main {
+  grid-area: main;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
 }
 
 .label {
@@ -84,19 +274,14 @@
   overflow-wrap: anywhere;
 }
 
-.meta {
+.meta,
+.when {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 12px;
   font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-
-  > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
+  color: var(--app-muted);
 
   mat-icon {
     font-size: 16px;
@@ -105,60 +290,96 @@
   }
 }
 
-.due-overdue {
+.category,
+.recurrence {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recurrence {
+  gap: 4px;
+}
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--app-unknown-category);
+}
+
+.when {
+  gap: 4px;
+  color: var(--app-ink);
+  font-weight: 500;
+}
+
+.is-today .when {
+  color: var(--mat-sys-primary);
+}
+
+.is-overdue .when {
   color: var(--status-exceeded);
-  font-weight: 500;
 }
 
-.due-today {
-  color: var(--status-warning);
-  font-weight: 500;
-}
-
-.due-soon {
-  color: var(--mat-sys-on-surface);
+.is-later .when,
+.is-paid .label {
+  color: var(--app-muted);
+  font-weight: 400;
 }
 
 .amount {
-  font: var(--mat-sys-title-medium);
+  grid-area: amount;
+  font-family: var(--app-font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .actions {
+  grid-area: actions;
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.paid .label {
-  color: var(--mat-sys-on-surface-variant);
+.paid-hint {
+  margin: -6px 0 12px;
 }
 
-/* ---------- Empty state ---------- */
-
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 40px 24px;
-  text-align: center;
-
-  > mat-icon {
-    font-size: 48px;
-    width: 48px;
-    height: 48px;
-    color: var(--mat-sys-primary);
+@media (max-width: 599.98px) {
+  .summary {
+    padding: 20px 16px;
   }
 
-  .section-title {
-    margin: 0;
+  .figures {
+    gap: 12px 28px;
   }
 
-  p {
-    max-width: 480px;
-    margin: 0 0 8px;
-    color: var(--mat-sys-on-surface-variant);
+  .figure:first-child {
+    flex-basis: 100%;
+  }
+
+  .item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'tile main amount'
+      'tile actions actions';
+    align-items: start;
+    gap: 4px 12px;
+    padding: 12px;
+  }
+
+  .item:not(:last-child)::after {
+    left: 35px;
+  }
+
+  .actions {
+    justify-content: flex-end;
+  }
+
+  .amount {
+    padding-top: 1px;
   }
 }

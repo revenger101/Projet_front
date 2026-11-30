@@ -65,11 +65,11 @@ const monthlyDayAllowed: ValidatorFn = (group) => {
   styles: `
     .row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 12px;
 
       @media (max-width: 480px) {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 0;
       }
     }

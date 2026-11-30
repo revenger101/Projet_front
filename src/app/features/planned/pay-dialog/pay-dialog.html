@@ -1,22 +1,24 @@
-<h2 mat-dialog-title>Marquer comme payée</h2>
+<h2 mat-dialog-title>Enregistrer le paiement</h2>
 
 <form [formGroup]="form" (ngSubmit)="confirm()">
   <mat-dialog-content>
     <div class="planned">
-      <span class="category-avatar" [style.background-color]="data.category?.color">
-        <mat-icon>{{ data.category?.icon ?? 'help' }}</mat-icon>
-      </span>
+      <time class="tile" [class.overdue]="due.state === 'overdue'" [attr.datetime]="dueDate | date: 'yyyy-MM-dd'">
+        <span class="tile-day">{{ dueDate | date: 'd' }}</span>
+        <span class="tile-month">{{ dueDate | date: 'MMM' }}</span>
+      </time>
       <div>
         <strong>{{ planned.label }}</strong>
-        <span>
-          {{ data.category?.name ?? 'Catégorie inconnue' }} · prévu
-          {{ planned.amount | money: currency() }} le {{ dueDate | date: 'd MMMM y' }}
+        <span class="planned-meta">
+          <span class="swatch" [style.background-color]="data.category?.color"></span>
+          {{ data.category?.name ?? 'Catégorie inconnue' }}
         </span>
+        <span class="planned-due" [class.status-exceeded]="due.state === 'overdue'">{{ dueLabel }}</span>
       </div>
     </div>
 
     <div class="row">
-      <mat-form-field>
+      <mat-form-field class="amount-field" appearance="outline">
         <mat-label>Montant payé</mat-label>
         <input
           matInput
@@ -27,7 +29,10 @@
           min="0"
           cdkFocusInitial
         />
-        <span matTextSuffix>&nbsp;{{ currency() }}</span>
+        <span matTextSuffix class="currency">{{ currency() }}</span>
+        @if (changedAmount()) {
+          <mat-hint>Prévu : {{ planned.amount | money: currency() }}</mat-hint>
+        }
         @if (form.controls.amount.hasError('required')) {
           <mat-error>Le montant est obligatoire.</mat-error>
         } @else if (form.controls.amount.hasError('min')) {
@@ -41,7 +46,7 @@
         }
       </mat-form-field>
 
-      <mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label>Date du paiement</mat-label>
         <input matInput formControlName="date" [matDatepicker]="datePicker" placeholder="jj/mm/aaaa" />
         <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
@@ -54,14 +59,26 @@
       </mat-form-field>
     </div>
 
+    <!-- Late payment: the date it was actually paid is often the due date. -->
+    @if (due.state === 'overdue') {
+      <div class="quick-dates" role="group" aria-label="Date du paiement">
+        <button mat-stroked-button type="button" [class.selected]="isDate(today)" [attr.aria-pressed]="isDate(today)" (click)="setDate(today)">
+          Aujourd'hui
+        </button>
+        <button mat-stroked-button type="button" [class.selected]="isDate(dueDate)" [attr.aria-pressed]="isDate(dueDate)" (click)="setDate(dueDate)">
+          À l'échéance, le {{ dueDate | date: 'd MMM' }}
+        </button>
+      </div>
+    }
+
     <p class="effect">
-      <mat-icon>info</mat-icon>
+      <mat-icon>receipt_long</mat-icon>
       <span>
-        Une dépense « {{ planned.label }} » sera ajoutée à vos transactions.
+        La dépense sera ajoutée à vos transactions.
         @if (planned.recurrence === 'monthly') {
-          La prochaine échéance passera au {{ nextDueDate | date: 'd MMMM y' }}.
+          Prochaine échéance : le {{ nextDueDate.getDate() === 1 ? '1er' : nextDueDate.getDate() }} {{ nextDueDate | date: 'MMMM' }}.
         } @else {
-          Cette dépense planifiée sera rangée dans « Payées récemment ».
+          Elle passera dans « Payées récemment ».
         }
       </span>
     </p>
@@ -75,7 +92,7 @@
     <button mat-button type="button" mat-dialog-close>Annuler</button>
     <button mat-flat-button type="submit" [disabled]="saving()">
       <mat-icon>check</mat-icon>
-      {{ saving() ? 'Enregistrement…' : 'Payée' }}
+      {{ saving() ? 'Enregistrement…' : 'Enregistrer le paiement' }}
     </button>
   </mat-dialog-actions>
 </form>

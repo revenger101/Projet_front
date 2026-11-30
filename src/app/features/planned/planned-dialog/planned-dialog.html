@@ -1,4 +1,4 @@
-<h2 mat-dialog-title>{{ editing ? 'Modifier la dépense planifiée' : 'Nouvelle dépense planifiée' }}</h2>
+<h2 mat-dialog-title>{{ editing ? 'Modifier la dépense planifiée' : 'Planifier une dépense' }}</h2>
 
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
@@ -16,7 +16,7 @@
       </mat-button-toggle-group>
     </div>
 
-    <mat-form-field class="full-width">
+    <mat-form-field class="full-width" appearance="outline">
       <mat-label>Libellé</mat-label>
       <input
         matInput
@@ -33,10 +33,10 @@
     </mat-form-field>
 
     <div class="row">
-      <mat-form-field>
+      <mat-form-field class="amount-field" appearance="outline">
         <mat-label>Montant</mat-label>
         <input matInput type="number" inputmode="decimal" formControlName="amount" [step]="step()" min="0" />
-        <span matTextSuffix>&nbsp;{{ currency() }}</span>
+        <span matTextSuffix class="currency">{{ currency() }}</span>
         @if (form.controls.amount.hasError('required')) {
           <mat-error>Le montant est obligatoire.</mat-error>
         } @else if (form.controls.amount.hasError('min')) {
@@ -50,7 +50,7 @@
         }
       </mat-form-field>
 
-      <mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label>{{ monthly() ? 'Prochaine échéance' : 'Échéance' }}</mat-label>
         <input matInput formControlName="dueDate" [matDatepicker]="datePicker" placeholder="jj/mm/aaaa" />
         <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
@@ -74,7 +74,7 @@
       }
     }
 
-    <mat-form-field class="full-width">
+    <mat-form-field class="full-width" appearance="outline">
       <mat-label>Catégorie</mat-label>
       <mat-select formControlName="categoryId">
         @for (category of categories.categories(); track category.id) {

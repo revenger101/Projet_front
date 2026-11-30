@@ -2,13 +2,13 @@
   <div>
     <h1 class="page-title">Dépenses planifiées</h1>
     <p class="subtitle">
-      Loyer, abonnements, factures : ce qui reste à payer est ajouté au
-      <a routerLink="/dashboard">prévisionnel du mois</a>.
+      Loyer, abonnements, factures : ce qui reste à payer ce mois-ci compte dans le
+      <a routerLink="/dashboard">prévisionnel du tableau de bord</a>.
     </p>
   </div>
-  <button mat-flat-button type="button" (click)="openCreate()">
+  <button mat-stroked-button type="button" (click)="openCreate()">
     <mat-icon>add</mat-icon>
-    Nouvelle dépense planifiée
+    Planifier une dépense
   </button>
 </div>
 
@@ -24,189 +24,201 @@
 
 @if (!loading()) {
   @if (groups().length) {
-    <!-- ---------- Key figures ---------- -->
-    <section class="kpis" aria-label="Chiffres clés">
+    <!-- ---------- The next 30 days ---------- -->
+    <section class="summary" aria-labelledby="summary-title">
+      <h2 class="visually-hidden" id="summary-title">Les 30 prochains jours</h2>
       @let f = forecast();
-      <mat-card appearance="outlined" class="kpi">
-        <span class="kpi-label">Reste à payer ce mois-ci</span>
-        <span class="kpi-value">{{ f.total | money: currency() }}</span>
-        <span class="kpi-detail">
-          {{ f.count }} échéance{{ f.count > 1 ? 's' : '' }} d'ici le {{ lastDayOfMonth | date: 'd MMMM' }}
-          @if (f.overdueCount) {
-            ·
-            <span class="status-exceeded late">
-              <mat-icon>error</mat-icon>
-              dont {{ f.overdueCount }} en retard
+      <div class="figures">
+        <div class="figure">
+          <span class="figure-label">À payer d'ici le {{ horizonLast | date: 'd MMMM' }}</span>
+          <span class="figure-value">{{ f.total | money: currency() }}</span>
+          <span class="figure-note">{{ f.count }} échéance{{ f.count > 1 ? 's' : '' }}</span>
+        </div>
+        <div class="figure">
+          <span class="figure-label">Charges mensuelles</span>
+          <span class="figure-value">{{ monthly() | money: currency() }}</span>
+          <span class="figure-note">
+            {{ monthlyCount() }} dépense{{ monthlyCount() > 1 ? 's' : '' }} chaque mois
+          </span>
+        </div>
+      </div>
+
+      <!-- Visual only: the list below says the same thing in words. -->
+      <div class="strip" aria-hidden="true">
+        <div class="strip-track">
+          @if (strip().month; as m) {
+            <span class="strip-month" [class.end]="m.left > 80" [style.left.%]="m.left">
+              <span>{{ m.date | date: 'd MMM' }}</span>
             </span>
           }
-        </span>
-      </mat-card>
+          @for (mark of strip().marks; track mark.left + '-' + mark.overdue) {
+            <span
+              class="strip-dot"
+              [class.overdue]="mark.overdue"
+              [style.left]="mark.overdue ? '-14px' : mark.left + '%'"
+              [style.width.px]="mark.size"
+              [style.height.px]="mark.size"
+              [matTooltip]="mark.title"
+            ></span>
+          }
+        </div>
+        <div class="strip-ends">
+          <span>Aujourd'hui</span>
+          <span>{{ horizonLast | date: 'd MMM' }}</span>
+        </div>
+      </div>
 
-      <mat-card appearance="outlined" class="kpi">
-        <span class="kpi-label">Charges mensuelles</span>
-        <span class="kpi-value">{{ monthly() | money: currency() }}</span>
-        <span class="kpi-detail">
-          {{ monthlyCount() }} dépense{{ monthlyCount() > 1 ? 's' : '' }} mensuelle{{ monthlyCount() > 1 ? 's' : '' }}
-        </span>
-      </mat-card>
-
-      <mat-card appearance="outlined" class="kpi">
-        <span class="kpi-label">Prochaine échéance</span>
-        @if (next(); as n) {
-          <span class="kpi-value">{{ n.item.amount | money: currency() }}</span>
-          <span class="kpi-detail">
-            {{ n.item.label }} ·
-            {{ n.due.state === 'today' ? "aujourd'hui" : (n.dueDate | date: 'EEEE d MMMM') }}
+      <p class="status-line">
+        @if (f.overdueCount) {
+          <mat-icon class="filled status-exceeded">error</mat-icon>
+          <span>
+            <strong>{{ f.overdueCount }} échéance{{ f.overdueCount > 1 ? 's' : '' }} en retard</strong>
+            pour {{ f.overdueTotal | money: currency() }}, à régler ci-dessous.
           </span>
-        } @else {
-          <span class="kpi-value muted">—</span>
-          <span class="kpi-detail">Aucune échéance à venir.</span>
+        } @else if (next(); as n) {
+          <mat-icon class="filled status-ok">event_available</mat-icon>
+          <span>
+            Rien en retard. Prochaine échéance
+            {{ n.due.state === 'today' ? "aujourd'hui" : n.due.days === 1 ? 'demain' : (n.dueDate | date: 'EEEE') + ' ' + (n.dueDate.getDate() === 1 ? '1er' : n.dueDate.getDate()) + ' ' + (n.dueDate | date: 'MMMM') }} :
+            <strong>{{ n.item.label }}</strong>, {{ n.item.amount | money: currency() }}.
+          </span>
         }
-      </mat-card>
+      </p>
     </section>
 
-    <!-- ---------- Unpaid, grouped by due date ---------- -->
-    @for (group of groups(); track group.title) {
-      <section class="group" [attr.aria-label]="group.title">
-        <h2 class="section-title">
+    <!-- ---------- Unpaid, as a timeline ---------- -->
+    @for (group of groups(); track group.id) {
+      <section [attr.aria-labelledby]="'group-' + group.id">
+        <h2 class="section-title group-title" [id]="'group-' + group.id">
           {{ group.title }}
           <span class="count">{{ group.rows.length }}</span>
         </h2>
-        <mat-card appearance="outlined">
-          <ul class="planned-list">
-            @for (row of group.rows; track row.item.id) {
-              <li class="planned-row">
-                <span class="category-avatar" [style.background-color]="row.category?.color">
-                  <mat-icon>{{ row.category?.icon ?? 'help' }}</mat-icon>
-                </span>
+        <ol class="timeline">
+          @for (row of group.rows; track row.item.id) {
+            <li class="item" [class]="'is-' + row.due.state">
+              <time class="tile" [attr.datetime]="row.dueDate | date: 'yyyy-MM-dd'">
+                <span class="tile-day">{{ row.dueDate | date: 'd' }}</span>
+                <span class="tile-month">{{ row.dueDate | date: 'MMM' }}</span>
+              </time>
 
-                <div class="main">
-                  <span class="label">{{ row.item.label }}</span>
-                  <span class="meta">
-                    <span>{{ row.category?.name ?? 'Catégorie inconnue' }}</span>
-                    <span class="recurrence">
-                      @if (row.item.recurrence === 'monthly') {
-                        <mat-icon>event_repeat</mat-icon> Tous les mois
-                      } @else {
-                        <mat-icon>event</mat-icon> Une fois
-                      }
-                    </span>
-                    <span class="due" [class]="'due-' + row.due.state">
-                      @switch (row.due.state) {
-                        @case ('overdue') {
-                          <mat-icon>error</mat-icon>
-                          En retard depuis le {{ row.dueDate | date: 'd MMM' }}
-                          @if (row.lateCount > 1) {
-                            ({{ row.lateCount }} échéances)
-                          }
-                        }
-                        @case ('today') {
-                          <mat-icon>warning</mat-icon> Aujourd'hui
-                        }
-                        @case ('soon') {
-                          <mat-icon>schedule</mat-icon>
-                          {{ row.due.days === 1 ? 'Demain' : 'Dans ' + row.due.days + ' jours' }} ·
-                          {{ row.dueDate | date: 'd MMM' }}
-                        }
-                        @default {
-                          <mat-icon>calendar_today</mat-icon> Le {{ row.dueDate | date: 'd MMM y' }}
-                        }
-                      }
-                    </span>
+              <div class="item-main">
+                <span class="label">{{ row.item.label }}</span>
+                <span class="meta">
+                  <span class="category">
+                    <span class="swatch" [style.background-color]="row.category?.color"></span>
+                    {{ row.category?.name ?? 'Catégorie inconnue' }}
                   </span>
-                </div>
+                  @if (row.item.recurrence === 'monthly') {
+                    <span class="recurrence"><mat-icon>event_repeat</mat-icon>Tous les mois</span>
+                  }
+                </span>
+                <span class="when">
+                  @if (row.due.state === 'overdue') {
+                    <mat-icon class="filled">error</mat-icon>
+                  }
+                  {{ when(row) }}
+                  @if (row.lateCount > 1) {
+                    ({{ row.lateCount }} échéances)
+                  }
+                </span>
+              </div>
 
-                <span class="amount">{{ row.item.amount | money: currency() }}</span>
+              <span class="amount">{{ row.item.amount | money: currency() }}</span>
 
-                <div class="actions">
-                  <button mat-stroked-button type="button" (click)="pay(row)">
-                    <mat-icon>check</mat-icon>
-                    Payée
+              <div class="actions">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="pay"
+                  [attr.aria-label]="'Payer ' + row.item.label"
+                  (click)="pay(row)"
+                >
+                  <mat-icon>check</mat-icon>
+                  Payer
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  [matMenuTriggerFor]="menu"
+                  [attr.aria-label]="'Autres actions pour ' + row.item.label"
+                >
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #menu="matMenu" xPosition="before">
+                  <button mat-menu-item type="button" (click)="openEdit(row)">
+                    <mat-icon>edit</mat-icon> Modifier
                   </button>
-                  <button
-                    mat-icon-button
-                    type="button"
-                    [matMenuTriggerFor]="menu"
-                    [attr.aria-label]="'Autres actions pour ' + row.item.label"
-                    matTooltip="Autres actions"
-                  >
-                    <mat-icon>more_vert</mat-icon>
+                  @if (row.item.recurrence === 'monthly') {
+                    <button mat-menu-item type="button" (click)="skip(row)">
+                      <mat-icon>skip_next</mat-icon> Ignorer cette échéance
+                    </button>
+                  }
+                  <button mat-menu-item type="button" (click)="confirmDelete(row.item)">
+                    <mat-icon>delete</mat-icon> Supprimer
                   </button>
-                  <mat-menu #menu="matMenu" xPosition="before">
-                    <button mat-menu-item type="button" (click)="openEdit(row)">
-                      <mat-icon>edit</mat-icon> Modifier
-                    </button>
-                    @if (row.item.recurrence === 'monthly') {
-                      <button mat-menu-item type="button" (click)="skip(row)">
-                        <mat-icon>skip_next</mat-icon> Ignorer cette échéance
-                      </button>
-                    }
-                    <button mat-menu-item type="button" (click)="confirmDelete(row.item)">
-                      <mat-icon>delete</mat-icon> Supprimer
-                    </button>
-                  </mat-menu>
-                </div>
-              </li>
-            }
-          </ul>
-        </mat-card>
+                </mat-menu>
+              </div>
+            </li>
+          }
+        </ol>
       </section>
     }
   } @else {
-    <mat-card appearance="outlined" class="empty">
+    <section class="summary empty">
       <mat-icon>event_repeat</mat-icon>
-      <h2 class="section-title">Aucune dépense planifiée</h2>
-      <p>
-        Ajoutez vos dépenses mensuelles (loyer, abonnements) ou ponctuelles (assurance, rentrée)
-        pour les voir arriver et les retrouver dans le prévisionnel du mois.
-      </p>
-      <button mat-flat-button type="button" (click)="openCreate()">
-        <mat-icon>add</mat-icon>
-        Planifier une dépense
-      </button>
-    </mat-card>
+      <div>
+        <h2 class="section-title">Rien de planifié</h2>
+        <p class="hint">
+          Ajoutez vos dépenses mensuelles (loyer, abonnements) ou ponctuelles (assurance, rentrée) :
+          elles apparaîtront ici avant leur échéance et dans le prévisionnel du mois.
+        </p>
+        <button mat-flat-button type="button" (click)="openCreate()">
+          <mat-icon>add</mat-icon>
+          Planifier une dépense
+        </button>
+      </div>
+    </section>
   }
 
   <!-- ---------- Paid one-off expenses ---------- -->
   @if (paid().length) {
-    <section class="group" aria-labelledby="paid-title">
+    <section aria-labelledby="paid-title">
       <h2 class="section-title" id="paid-title">Payées récemment</h2>
-      <p class="hint">
-        Dépenses ponctuelles déjà réglées. Les paiements figurent dans
-        <a routerLink="/transactions">vos dépenses</a>.
+      <p class="hint paid-hint">
+        Dépenses ponctuelles réglées. Les paiements sont dans <a routerLink="/transactions">vos dépenses</a>.
       </p>
-      <mat-card appearance="outlined">
-        <ul class="planned-list">
-          @for (p of paid(); track p.item.id) {
-            <li class="planned-row paid">
-              <span class="category-avatar" [style.background-color]="p.category?.color">
-                <mat-icon>{{ p.category?.icon ?? 'help' }}</mat-icon>
-              </span>
-              <div class="main">
-                <span class="label">{{ p.item.label }}</span>
-                <span class="meta">
-                  <span>{{ p.category?.name ?? 'Catégorie inconnue' }}</span>
-                  <span class="due">
-                    <mat-icon>check_circle</mat-icon> Payée · échéance du {{ p.dueDate | date: 'd MMM y' }}
-                  </span>
+      <ol class="timeline paid">
+        @for (p of paid(); track p.item.id) {
+          <li class="item is-paid">
+            <time class="tile" [attr.datetime]="p.dueDate | date: 'yyyy-MM-dd'">
+              <span class="tile-day">{{ p.dueDate | date: 'd' }}</span>
+              <span class="tile-month">{{ p.dueDate | date: 'MMM' }}</span>
+            </time>
+            <div class="item-main">
+              <span class="label">{{ p.item.label }}</span>
+              <span class="meta">
+                <span class="category">
+                  <span class="swatch" [style.background-color]="p.category?.color"></span>
+                  {{ p.category?.name ?? 'Catégorie inconnue' }}
                 </span>
-              </div>
-              <span class="amount">{{ p.item.amount | money: currency() }}</span>
-              <div class="actions">
-                <button
-                  mat-icon-button
-                  type="button"
-                  [attr.aria-label]="'Supprimer ' + p.item.label + ' de l’historique'"
-                  matTooltip="Supprimer de l'historique"
-                  (click)="confirmDelete(p.item, true)"
-                >
-                  <mat-icon>delete</mat-icon>
-                </button>
-              </div>
-            </li>
-          }
-        </ul>
-      </mat-card>
+                <span class="recurrence"><mat-icon>check_circle</mat-icon>Payée</span>
+              </span>
+            </div>
+            <span class="amount">{{ p.item.amount | money: currency() }}</span>
+            <div class="actions">
+              <button
+                mat-icon-button
+                type="button"
+                [attr.aria-label]="'Supprimer ' + p.item.label + ' de l’historique'"
+                matTooltip="Supprimer de l'historique"
+                (click)="confirmDelete(p.item, true)"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </li>
+        }
+      </ol>
     </section>
   }
 }
