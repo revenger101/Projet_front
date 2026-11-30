@@ -9,7 +9,7 @@
       {{ data.category.name }}
     </div>
 
-    <mat-form-field class="full-width limit-field" appearance="outline">
+    <mat-form-field class="full-width amount-field" appearance="outline">
       <mat-label>Budget du mois</mat-label>
       <input
         matInput
@@ -20,7 +20,7 @@
         min="0"
         cdkFocusInitial
       />
-      <span matTextSuffix>&nbsp;{{ currency() }}</span>
+      <span matTextSuffix class="currency">{{ currency() }}</span>
       <mat-hint>Déjà dépensé ce mois-ci : {{ data.spent | money: currency() }}</mat-hint>
       @if (form.controls.limit.hasError('required')) {
         <mat-error>Le montant est obligatoire.</mat-error>

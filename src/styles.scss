@@ -212,6 +212,22 @@ a {
   }
 }
 
+/* Large amount input: the figure a form dialog is about (expense, budget, payment). */
+.amount-field {
+  input {
+    font-family: var(--app-font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .currency {
+    padding-left: 6px;
+    font: var(--mat-sys-title-small);
+    color: var(--app-muted);
+  }
+}
+
 /* Dialog opened as a bottom sheet on phones (see TransactionDialogLauncher). */
 .sheet-dialog {
   max-height: 92dvh;

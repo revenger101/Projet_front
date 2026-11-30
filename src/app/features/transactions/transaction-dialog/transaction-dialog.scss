@@ -14,22 +14,6 @@ mat-form-field {
   margin-bottom: 4px;
 }
 
-// The amount is what the dialog is about: written large.
-.amount-field {
-  input {
-    font-family: var(--app-font-display);
-    font-size: 1.5rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .currency {
-    padding-left: 6px;
-    font: var(--mat-sys-title-small);
-    color: var(--app-muted);
-  }
-}
-
 // ---------- Category chips ----------
 
 .category-field {

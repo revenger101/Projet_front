@@ -55,13 +55,6 @@ export interface BudgetDialogData {
       font: var(--mat-sys-title-small);
     }
 
-    .limit-field input {
-      font-family: var(--app-font-display);
-      font-size: 1.5rem;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-
     .suggestions {
       margin: 12px 0 4px;
     }
