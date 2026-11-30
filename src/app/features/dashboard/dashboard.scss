@@ -2,18 +2,416 @@
   display: block;
 }
 
-.subtitle {
-  margin: 4px 0 0;
-  color: var(--mat-sys-on-surface-variant);
-
-  &::first-letter {
-    text-transform: uppercase;
-  }
-}
-
 .progress-slot {
   height: 4px;
   margin-bottom: 12px;
+}
+
+/* ---------- Hero: the month against its budget ---------- */
+
+.hero {
+  // Status colors readable on Encre (the page ones are made for a light card).
+  --status-good: #c2dd96;
+  --status-good-fill: #a9c97a;
+  --status-warning: #f7c768;
+  --status-warning-fill: #f2b84b;
+  --status-exceeded: #ffb4ab;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: 24px;
+  padding: 24px 20px;
+  border-radius: var(--app-radius-lg);
+  background: var(--app-hero);
+  color: var(--app-on-sidebar);
+}
+
+.hero-pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: rgb(255 255 255 / 9%);
+  // Drawn on the far side only: the big figure stays on a plain background.
+  mask-image: linear-gradient(100deg, transparent 30%, #000 95%);
+}
+
+.hero-title {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+  font-family: var(--app-font-text);
+  color: var(--app-on-sidebar-muted);
+}
+
+.hero-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  margin: 10px 0 0;
+}
+
+.hero-number {
+  font-family: var(--app-font-display);
+  font-size: clamp(2.75rem, 9vw, 4.25rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-currency {
+  font-family: var(--app-font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: var(--app-on-sidebar-muted);
+}
+
+.hero-sub {
+  margin: 12px 0 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--app-on-sidebar-muted);
+}
+
+.hero-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gauge-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font: var(--mat-sys-label-large);
+  color: var(--app-on-sidebar-muted);
+}
+
+.gauge-figure {
+  font: var(--mat-sys-title-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--app-on-sidebar);
+}
+
+.gauge-of {
+  font: var(--mat-sys-body-medium);
+  color: var(--app-on-sidebar-muted);
+}
+
+// Budget used (fill) against the share of the month gone by (white mark):
+// a fill ahead of the mark means spending faster than the month.
+.gauge {
+  position: relative;
+  height: 12px;
+  margin: 6px 0;
+  border-radius: var(--app-radius-pill);
+  background: rgb(255 255 255 / 16%);
+}
+
+// Status colors: global .meter-fill classes, reading the colors set on .hero.
+.gauge-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  transition: width 300ms ease;
+}
+
+.gauge-today {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--app-hero);
+}
+
+.gauge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font: var(--mat-sys-body-small);
+  color: var(--app-on-sidebar-muted);
+}
+
+.key {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+.key-fill {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.key-today {
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: #fff;
+  vertical-align: -2px;
+}
+
+.hero-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 0 0;
+  font: var(--mat-sys-body-large);
+  color: var(--app-on-sidebar-muted);
+
+  strong {
+    font-weight: 600;
+    color: var(--app-on-sidebar);
+    white-space: nowrap;
+  }
+
+  mat-icon {
+    flex: none;
+  }
+
+  // (warning / exceeded: global classes, which read the colors set on .hero)
+  .status-ok {
+    color: var(--status-good);
+  }
+}
+
+.hero-note {
+  margin: 0;
+  padding-left: 32px;
+  font: var(--mat-sys-body-small);
+  color: var(--app-on-sidebar-faint);
+}
+
+.hero-empty {
+  margin: 0;
+  max-width: 42ch;
+  font: var(--mat-sys-body-large);
+  color: var(--app-on-sidebar-muted);
+}
+
+.hero-cta {
+  align-self: flex-start;
+  --mat-button-filled-container-color: #fff;
+  --mat-button-filled-label-text-color: var(--app-encre);
+}
+
+@media (min-width: 600px) {
+  .hero {
+    padding: 32px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: end;
+    gap: 48px;
+    padding: 36px 40px;
+  }
+}
+
+/* ---------- Landmarks of the month: one card, three columns ---------- */
+
+.facts {
+  display: grid;
+  margin: 16px 0;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-md);
+  background: var(--app-card);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px 20px;
+
+  & + & {
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+.fact-label {
+  margin: 0;
+  font: var(--mat-sys-label-large);
+  font-family: var(--app-font-text);
+  color: var(--app-muted);
+}
+
+.fact-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--app-font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+
+  &.muted {
+    color: var(--app-muted);
+  }
+
+  .trend {
+    color: var(--mat-sys-primary);
+
+    &.up {
+      color: var(--status-exceeded);
+    }
+  }
+}
+
+.fact-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--app-muted);
+
+  .late {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-weight: 500;
+
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+    }
+  }
+}
+
+@media (min-width: 700px) {
+  .facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .fact + .fact {
+    border-top: none;
+    border-left: 1px solid var(--app-line);
+  }
+}
+
+/* ---------- This month: top categories, latest expenses ---------- */
+
+.overview {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 1100px) {
+  .overview {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+
+  .section-title {
+    margin: 0;
+  }
+}
+
+.panel-link {
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.activity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+}
+
+.activity-text,
+.activity-end {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.activity-end {
+  align-items: flex-end;
+}
+
+.activity-label,
+.activity-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-label {
+  font: var(--mat-sys-title-small);
+}
+
+.activity-amount {
+  font: var(--mat-sys-title-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.activity-meta {
+  font: var(--mat-sys-body-small);
+  color: var(--app-muted);
+}
+
+.evolution {
+  margin-bottom: 16px;
 }
 
 /* ---------- Panels ---------- */

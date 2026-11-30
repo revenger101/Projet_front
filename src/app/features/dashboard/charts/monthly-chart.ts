@@ -16,7 +16,10 @@ import { compactNumber, injectChartTheme, tooltipStyle } from './chart-theme';
 const shortMonth = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
 const longMonth = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
 
-/** Monthly evolution: one column per month, a single color (one series, no legend). */
+/**
+ * Monthly evolution: one column per month (one series, no legend). The current
+ * month, still in progress, is in the primary color; the past ones are lighter.
+ */
 @Component({
   selector: 'app-monthly-chart',
   imports: [BaseChartDirective],
@@ -62,7 +65,9 @@ export class MonthlyChart {
       datasets: [
         {
           data: months.map((m) => fromMinorUnits(m.total, this.currency())),
-          backgroundColor: this.theme().primary,
+          backgroundColor: months.map((_, i) =>
+            i === months.length - 1 ? this.theme().primary : this.theme().muted,
+          ),
           borderRadius: 4,
           borderSkipped: 'start',
           maxBarThickness: 24,

@@ -15,6 +15,7 @@ import { UNKNOWN_CATEGORY_COLOR } from '../../core/data/default-categories';
 import { LoadState, valueOf, withLoadState } from '../../core/firebase/firestore-utils';
 import { Budget, Transaction } from '../../core/models';
 import { MoneyPipe } from '../../core/pipes/money.pipe';
+import { splitMoney } from '../../core/utils/money';
 import { BudgetService } from '../../core/services/budget.service';
 import { CategoryService } from '../../core/services/category.service';
 import { PlannedService } from '../../core/services/planned.service';
@@ -30,6 +31,7 @@ import {
   previousMonthToDate,
   rangeContains,
   sameRange,
+  startOfDay,
   startOfMonth,
 } from '../../core/utils/dates';
 import {
@@ -43,6 +45,7 @@ import {
   totalsByCategory,
 } from '../../core/utils/stats';
 import { plannedForecast } from '../../core/utils/planned';
+import { Zellige } from '../../shared/zellige/zellige';
 import { TransactionDialogLauncher } from '../transactions/transaction-dialog/transaction-dialog-launcher';
 import { CategoryBarChart, ChartItem } from './charts/category-bar-chart';
 import { MonthlyChart } from './charts/monthly-chart';
@@ -53,6 +56,8 @@ const HISTORY_MONTHS = 12;
 const TOP_COUNT = 5;
 /** Bars of the breakdown chart; the smaller categories are grouped together. */
 const CHART_MAX_BARS = 8;
+/** Latest expenses listed under « Dernières dépenses ». */
+const RECENT_COUNT = 6;
 
 /**
  * Dashboard (spec 3.4).
@@ -80,6 +85,7 @@ const CHART_MAX_BARS = 8;
     MatSelectModule,
     CategoryBarChart,
     MonthlyChart,
+    Zellige,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
@@ -95,10 +101,23 @@ export class Dashboard {
   protected readonly currency = this.profileService.currency;
   protected readonly periodLabels = PERIOD_LABELS;
   protected readonly periods = Object.keys(PERIOD_LABELS) as PeriodPreset[];
+  /** A status is always shown with its icon, never by color alone. */
+  protected readonly statusIcon: Record<BudgetStatus, string> = {
+    ok: 'check_circle',
+    warning: 'warning',
+    exceeded: 'error',
+  };
 
   // ---------- Fixed dates (computed once when the page opens) ----------
   protected readonly today = new Date();
   protected readonly monthStart = startOfMonth(this.today);
+  protected readonly previousMonth = addMonths(this.monthStart, -1);
+  /** Last day of the month (« jusqu'au 30 novembre »). */
+  protected readonly monthEnd = new Date(this.today.getFullYear(), this.today.getMonth() + 1, 0);
+  /** Days left in the month, today included. */
+  protected readonly daysLeft = this.monthEnd.getDate() - this.today.getDate() + 1;
+  /** Share of the month gone by: the « today » mark on the budget gauge. */
+  protected readonly monthElapsed = this.today.getDate() / this.monthEnd.getDate();
   private readonly monthRange = periodRange('this_month', this.today);
   private readonly previousRange = previousMonthToDate(this.today);
   private readonly historyStart = addMonths(this.today, -(HISTORY_MONTHS - 1));
@@ -128,6 +147,8 @@ export class Dashboard {
     filterByRange(this.history(), this.monthRange),
   );
   protected readonly monthTotal = computed(() => sumAmounts(this.monthTransactions()));
+  /** The month's total in two parts: big number, small currency. */
+  protected readonly heroAmount = computed(() => splitMoney(this.monthTotal(), this.currency()));
   protected readonly monthCount = computed(() => this.monthTransactions().length);
   /** Previous month up to the same day, to compare periods of the same length. */
   protected readonly previousTotal = computed(() =>
@@ -166,6 +187,10 @@ export class Dashboard {
           status: this.statusOf(summary.ratio),
           fill: Math.min(summary.ratio, 1),
           percent: Math.round(summary.ratio * 100),
+          /** What can still be spent each day to stay within the budget. */
+          perDay: summary.remaining > 0 ? Math.floor(summary.remaining / this.daysLeft) : 0,
+          /** Spent in categories without a budget (not counted in the gauge). */
+          outside: this.monthTotal() - summary.spent,
         }
       : null;
   });
@@ -187,6 +212,28 @@ export class Dashboard {
           limit,
           budgetRatio: ratio,
           budgetStatus: ratio === null ? null : this.statusOf(ratio),
+        };
+      });
+  });
+
+  // ---------- Latest expenses ----------
+  protected readonly recent = computed(() => {
+    const categories = this.categoryService.byId();
+    const today = startOfDay(this.today).getTime();
+    return this.history()
+      .slice(0, RECENT_COUNT)
+      .map((transaction) => {
+        const category = categories.get(transaction.categoryId);
+        const date = transaction.date.toDate();
+        const days = Math.round((today - startOfDay(date).getTime()) / 86_400_000);
+        return {
+          transaction,
+          date,
+          day: days === 0 ? "Aujourd'hui" : days === 1 ? 'Hier' : null,
+          category: category?.name ?? 'Catégorie inconnue',
+          label: transaction.description || category?.name || 'Dépense',
+          color: category?.color ?? UNKNOWN_CATEGORY_COLOR,
+          icon: category?.icon ?? 'help',
         };
       });
   });
@@ -265,5 +312,9 @@ export class Dashboard {
   // ---------- Actions ----------
   protected openCreate(): void {
     void this.transactionDialog.open();
+  }
+
+  protected openEdit(transaction: Transaction): void {
+    void this.transactionDialog.open({ transaction });
   }
 }

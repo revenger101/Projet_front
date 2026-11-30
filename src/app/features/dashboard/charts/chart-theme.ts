@@ -32,6 +32,8 @@ export interface ChartTheme {
   grid: string;
   /** Single-series color. */
   primary: string;
+  /** Same series, de-emphasized (past months next to the current one). */
+  muted: string;
   /** Tooltip: inverse surface, like Material's tooltips and snackbars. */
   tooltipBg: string;
   tooltipText: string;
@@ -49,6 +51,7 @@ export function injectChartTheme(): Signal<ChartTheme> {
       text: cssColor('--mat-sys-on-surface-variant', '#5a5e67'),
       grid: cssColor('--app-line', '#e1e7ef'),
       primary: cssColor('--mat-sys-primary', '#0f3d6e'),
+      muted: cssColor('--app-chart-muted', '#6f97c4'),
       tooltipBg: cssColor('--mat-sys-inverse-surface', '#27313d'),
       tooltipText: cssColor('--mat-sys-inverse-on-surface', '#e9f1ff'),
     };
