@@ -10,7 +10,7 @@ import {
 import { BaseChartDirective, provideCharts } from 'ng2-charts';
 import { CurrencyCode } from '../../../core/models';
 import { formatMoney, fromMinorUnits } from '../../../core/utils/money';
-import { compactNumber, injectChartTheme, tooltipStyle } from './chart-theme';
+import { compactNumber, injectChartTheme, tooltipStyle } from '../../../shared/charts/chart-theme';
 
 export interface ChartItem {
   label: string;

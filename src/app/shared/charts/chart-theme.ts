@@ -1,6 +1,6 @@
 import { Signal, computed, inject } from '@angular/core';
 import { Chart } from 'chart.js';
-import { ThemeService } from '../../../core/theme/theme.service';
+import { ThemeService } from '../../core/theme/theme.service';
 
 /**
  * Shared look of the charts. This file imports Chart.js, so it must only be
@@ -14,10 +14,12 @@ Chart.defaults.font.family = "'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif
  * Canvas cannot read CSS variables, and Material's values may be light-dark(...),
  * so we let the browser compute the color on a hidden element.
  */
-export function cssColor(variable: string, fallback: string): string {
+export function cssColor(variable: string, fallback: string, scheme?: 'light'): string {
   if (typeof document === 'undefined') return fallback;
   const probe = document.createElement('span');
   probe.style.display = 'none';
+  // light-dark() follows the element's color-scheme: forcing it reads the light value.
+  if (scheme) probe.style.colorScheme = scheme;
   probe.style.color = `var(${variable}, ${fallback})`;
   document.body.appendChild(probe);
   const color = getComputedStyle(probe).color;
@@ -47,15 +49,20 @@ export function injectChartTheme(): Signal<ChartTheme> {
   const theme = inject(ThemeService);
   return computed(() => {
     theme.dark(); // dependency: data-theme is already applied when this changes
-    return {
-      text: cssColor('--mat-sys-on-surface-variant', '#5a5e67'),
-      grid: cssColor('--app-line', '#e1e7ef'),
-      primary: cssColor('--mat-sys-primary', '#0f3d6e'),
-      muted: cssColor('--app-chart-muted', '#6f97c4'),
-      tooltipBg: cssColor('--mat-sys-inverse-surface', '#27313d'),
-      tooltipText: cssColor('--mat-sys-inverse-on-surface', '#e9f1ff'),
-    };
+    return readChartTheme();
   });
+}
+
+/** Chart colors of the current theme, or of the light one (`'light'`: printing on white paper). */
+export function readChartTheme(scheme?: 'light'): ChartTheme {
+  return {
+    text: cssColor('--mat-sys-on-surface-variant', '#5a5e67', scheme),
+    grid: cssColor('--app-line', '#e1e7ef', scheme),
+    primary: cssColor('--mat-sys-primary', '#0f3d6e', scheme),
+    muted: cssColor('--app-chart-muted', '#6f97c4', scheme),
+    tooltipBg: cssColor('--mat-sys-inverse-surface', '#27313d', scheme),
+    tooltipText: cssColor('--mat-sys-inverse-on-surface', '#e9f1ff', scheme),
+  };
 }
 
 /** Shared tooltip look (merged with each chart's callbacks). */

@@ -11,7 +11,7 @@ import { BaseChartDirective, provideCharts } from 'ng2-charts';
 import { CurrencyCode } from '../../../core/models';
 import { formatMoney, fromMinorUnits } from '../../../core/utils/money';
 import { MonthTotal } from '../../../core/utils/stats';
-import { compactNumber, injectChartTheme, tooltipStyle } from './chart-theme';
+import { compactNumber, injectChartTheme, tooltipStyle } from '../../../shared/charts/chart-theme';
 
 const shortMonth = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
 const longMonth = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
