@@ -35,17 +35,13 @@
           {{ b.spent | money: currency() }} <span class="gauge-of">sur {{ b.limit | money: currency() }}</span>
         </span>
       </div>
-      <div
+      <app-budget-gauge
         class="gauge"
-        role="progressbar"
-        aria-label="Budget du mois consommé"
-        aria-valuemin="0"
-        [attr.aria-valuemax]="b.percent > 100 ? b.percent : 100"
-        [attr.aria-valuenow]="b.percent"
-      >
-        <span class="meter-fill gauge-fill" [class]="'status-' + b.status" [style.width.%]="b.fill * 100"></span>
-        <span class="gauge-today" [style.left.%]="monthElapsed * 100"></span>
-      </div>
+        label="Budget du mois consommé"
+        [ratio]="b.ratio"
+        [status]="b.status"
+        [elapsed]="monthElapsed"
+      />
       <div class="gauge-legend" aria-hidden="true">
         <span><span class="meter-fill key key-fill" [class]="'status-' + b.status"></span>{{ b.percent }} % du budget</span>
         <span><span class="key key-today"></span>{{ monthElapsed | percent: '1.0-0' }} du mois écoulé</span>

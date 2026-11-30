@@ -102,33 +102,13 @@
   color: var(--app-on-sidebar-muted);
 }
 
-// Budget used (fill) against the share of the month gone by (white mark):
-// a fill ahead of the mark means spending faster than the month.
+// Budget used against the share of the month gone by (see BudgetGauge).
 .gauge {
-  position: relative;
-  height: 12px;
+  --gauge-height: 12px;
+  --gauge-track: rgb(255 255 255 / 16%);
+  --gauge-mark: #fff;
+  --gauge-ring: var(--app-hero);
   margin: 6px 0;
-  border-radius: var(--app-radius-pill);
-  background: rgb(255 255 255 / 16%);
-}
-
-// Status colors: global .meter-fill classes, reading the colors set on .hero.
-.gauge-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
-  transition: width 300ms ease;
-}
-
-.gauge-today {
-  position: absolute;
-  top: -5px;
-  bottom: -5px;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: #fff;
-  box-shadow: 0 0 0 2px var(--app-hero);
 }
 
 .gauge-legend {

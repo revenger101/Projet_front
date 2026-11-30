@@ -45,6 +45,7 @@ import {
   totalsByCategory,
 } from '../../core/utils/stats';
 import { plannedForecast } from '../../core/utils/planned';
+import { BudgetGauge } from '../../shared/budget-gauge/budget-gauge';
 import { Zellige } from '../../shared/zellige/zellige';
 import { TransactionDialogLauncher } from '../transactions/transaction-dialog/transaction-dialog-launcher';
 import { CategoryBarChart, ChartItem } from './charts/category-bar-chart';
@@ -85,6 +86,7 @@ const RECENT_COUNT = 6;
     MatSelectModule,
     CategoryBarChart,
     MonthlyChart,
+    BudgetGauge,
     Zellige,
   ],
   templateUrl: './dashboard.html',
