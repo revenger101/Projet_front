@@ -1,8 +1,12 @@
 import { Injectable, inject } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 import type { TransactionDialog, TransactionDialogData } from './transaction-dialog';
+
+/** Phones: the dialog becomes a sheet anchored to the bottom (thumb reach). */
+const PHONE_QUERY = '(max-width: 599.98px)';
 
 /**
  * Opens the add / edit expense dialog from anywhere (toolbar « Dépense » button,
@@ -12,15 +16,17 @@ import type { TransactionDialog, TransactionDialogData } from './transaction-dia
 export class TransactionDialogLauncher {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly breakpoints = inject(BreakpointObserver);
 
   /** Resolves to true once the expense is saved (a confirmation is shown). */
   async open(data: TransactionDialogData = {}): Promise<boolean> {
     const { TransactionDialog } = await import('./transaction-dialog');
     const ref = this.dialog.open<TransactionDialog, TransactionDialogData, boolean>(TransactionDialog, {
       data,
-      width: '560px',
-      maxWidth: '95vw',
       autoFocus: 'first-tabbable',
+      ...(this.breakpoints.isMatched(PHONE_QUERY)
+        ? { width: '100vw', maxWidth: '100vw', position: { bottom: '0' }, panelClass: 'sheet-dialog' }
+        : { width: '560px', maxWidth: '95vw' }),
     });
     const saved = (await firstValueFrom(ref.afterClosed())) === true;
     if (saved) {

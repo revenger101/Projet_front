@@ -1,5 +1,5 @@
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -10,7 +10,6 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { AlertService } from '../../../core/services/alert.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { ProfileService } from '../../../core/services/profile.service';
@@ -43,7 +42,6 @@ export interface TransactionDialogData {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatSelectModule,
   ],
   templateUrl: './transaction-dialog.html',
   styleUrl: './transaction-dialog.scss',
@@ -112,6 +110,14 @@ export class TransactionDialog {
     effect(() => {
       this.categories.byId();
       this.form.controls.categoryId.updateValueAndValidity();
+    });
+
+    // Tapping the selected category chip would unselect it: keep the last choice instead.
+    let lastCategory = this.form.controls.categoryId.value;
+    this.form.controls.categoryId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
+      if (id) lastCategory = id;
+      // After the listbox has finished its own update, or it would undo this one.
+      else if (lastCategory) queueMicrotask(() => this.form.controls.categoryId.setValue(lastCategory));
     });
   }
 

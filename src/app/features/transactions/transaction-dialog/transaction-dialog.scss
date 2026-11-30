@@ -1,15 +1,72 @@
 .row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
-  padding-top: 4px;
+  padding-top: 6px;
 
   @media (max-width: 480px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
 }
 
 mat-form-field {
   margin-bottom: 4px;
+}
+
+// The amount is what the dialog is about: written large.
+.amount-field {
+  input {
+    font-family: var(--app-font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .currency {
+    padding-left: 6px;
+    font: var(--mat-sys-title-small);
+    color: var(--app-muted);
+  }
+}
+
+// ---------- Category chips ----------
+
+.category-field {
+  margin: 4px 0 20px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  font: var(--mat-sys-label-large);
+  color: var(--app-muted);
+}
+
+.category-chips {
+  --mat-chip-container-height: 36px;
+  --mat-chip-container-shape-radius: var(--app-radius-pill);
+}
+
+.chip-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 50%;
+  color: #fff;
+  vertical-align: middle;
+
+  mat-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.field-error {
+  margin: 8px 0 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-error);
 }

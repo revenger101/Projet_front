@@ -3,7 +3,7 @@
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
     <div class="row">
-      <mat-form-field>
+      <mat-form-field class="amount-field" appearance="outline">
         <mat-label>Montant</mat-label>
         <input
           matInput
@@ -14,7 +14,7 @@
           min="0"
           cdkFocusInitial
         />
-        <span matTextSuffix>&nbsp;{{ currency() }}</span>
+        <span matTextSuffix class="currency">{{ currency() }}</span>
         @if (form.controls.amount.hasError('required')) {
           <mat-error>Le montant est obligatoire.</mat-error>
         } @else if (form.controls.amount.hasError('min')) {
@@ -28,7 +28,7 @@
         }
       </mat-form-field>
 
-      <mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label>Date</mat-label>
         <input matInput formControlName="date" [matDatepicker]="datePicker" placeholder="jj/mm/aaaa" />
         <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
@@ -41,30 +41,39 @@
       </mat-form-field>
     </div>
 
-    <mat-form-field class="full-width">
-      <mat-label>Catégorie</mat-label>
-      <mat-select formControlName="categoryId">
+    <!-- Categories as chips: one tap, and every choice stays visible. -->
+    <div class="category-field" role="group" aria-labelledby="category-label">
+      <span class="field-label" id="category-label">Catégorie</span>
+      <mat-chip-listbox
+        formControlName="categoryId"
+        aria-labelledby="category-label"
+        class="category-chips"
+        [hideSingleSelectionIndicator]="true"
+      >
         @for (category of categories.categories(); track category.id) {
-          <mat-option [value]="category.id">
-            <mat-icon [style.color]="category.color">{{ category.icon }}</mat-icon>
+          <mat-chip-option [value]="category.id">
+            <span class="chip-avatar" [style.background-color]="category.color">
+              <mat-icon>{{ category.icon }}</mat-icon>
+            </span>
             {{ category.name }}
-          </mat-option>
+          </mat-chip-option>
         }
-      </mat-select>
-      @if (form.controls.categoryId.hasError('required')) {
-        <mat-error>Choisissez une catégorie.</mat-error>
-      } @else if (form.controls.categoryId.hasError('unknownCategory')) {
-        <mat-error>Cette catégorie n'existe plus.</mat-error>
+      </mat-chip-listbox>
+      @let categoryControl = form.controls.categoryId;
+      @if (categoryControl.touched && categoryControl.invalid) {
+        <p class="field-error" role="alert">
+          {{ categoryControl.hasError('unknownCategory') ? "Cette catégorie n'existe plus : choisissez-en une autre." : 'Choisissez une catégorie.' }}
+        </p>
       }
-    </mat-form-field>
+    </div>
 
-    <mat-form-field class="full-width">
+    <mat-form-field class="full-width" appearance="outline">
       <mat-label>Description</mat-label>
       <input matInput formControlName="description" maxlength="200" autocomplete="off" />
       <mat-hint align="end">{{ form.controls.description.value.length }} / 200</mat-hint>
     </mat-form-field>
 
-    <mat-form-field class="full-width">
+    <mat-form-field class="full-width" appearance="outline">
       <mat-label>Tags</mat-label>
       <mat-chip-grid #chipGrid aria-label="Tags de la dépense">
         @for (tag of tags(); track tag) {

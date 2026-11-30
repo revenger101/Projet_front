@@ -202,6 +202,20 @@ a {
   }
 }
 
+/* Dialog opened as a bottom sheet on phones (see TransactionDialogLauncher). */
+.sheet-dialog {
+  max-height: 92dvh;
+
+  .mat-mdc-dialog-surface {
+    border-radius: var(--app-radius-lg) var(--app-radius-lg) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .mat-mdc-dialog-content {
+    max-height: calc(92dvh - 140px);
+  }
+}
+
 /* Filled button for destructive actions (delete). */
 .danger-button {
   --mat-button-filled-container-color: var(--mat-sys-error);
