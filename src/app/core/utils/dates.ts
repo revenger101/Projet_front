@@ -92,3 +92,31 @@ export function previousMonthToDate(now = new Date()): DateRange {
 export function monthKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
+
+const MONTH_NAMES = new Intl.DateTimeFormat('fr-FR', { month: 'long' });
+
+/** Day of the month in French: "1er" for the first, "15" otherwise. */
+export function frenchDay(date: Date): string {
+  return date.getDate() === 1 ? '1er' : String(date.getDate());
+}
+
+/**
+ * A range of days in words, both bounds included:
+ * "du 1er au 30 novembre 2026", "du 15 octobre au 14 novembre 2026",
+ * "du 1er décembre 2025 au 30 novembre 2026", "le 3 mai 2026".
+ */
+export function rangeLabel(from: Date, to: Date): string {
+  const day = (d: Date) => frenchDay(d);
+  const month = (d: Date) => MONTH_NAMES.format(d);
+  const year = (d: Date) => d.getFullYear();
+  if (startOfDay(from).getTime() === startOfDay(to).getTime()) {
+    return `le ${day(from)} ${month(from)} ${year(from)}`;
+  }
+  if (year(from) !== year(to)) {
+    return `du ${day(from)} ${month(from)} ${year(from)} au ${day(to)} ${month(to)} ${year(to)}`;
+  }
+  if (from.getMonth() !== to.getMonth()) {
+    return `du ${day(from)} ${month(from)} au ${day(to)} ${month(to)} ${year(to)}`;
+  }
+  return `du ${day(from)} au ${day(to)} ${month(to)} ${year(to)}`;
+}

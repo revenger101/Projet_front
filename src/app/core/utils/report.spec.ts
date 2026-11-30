@@ -1,6 +1,13 @@
 import { Timestamp } from 'firebase/firestore';
 import { Transaction } from '../models';
-import { compareByCategory, coveringRange, dayCount, reportPeriods, shiftBack } from './report';
+import {
+  compareByCategory,
+  coveringRange,
+  cumulativeByDay,
+  dayCount,
+  reportPeriods,
+  shiftBack,
+} from './report';
 
 const tx = (amount: number, categoryId: string): Transaction => ({
   id: `${categoryId}-${amount}`,
@@ -80,5 +87,16 @@ describe('report', () => {
       { categoryId: 'transport', total: 1000, count: 1, share: 0.25, previousTotal: 0, change: null },
       { categoryId: 'leisure', total: 0, count: 0, share: 0, previousTotal: 500, change: -100 },
     ]);
+  });
+
+  it('builds the running total day by day', () => {
+    const on = (day: number, amount: number): Transaction => ({
+      ...tx(amount, 'food'),
+      date: Timestamp.fromDate(new Date(2026, 9, day, 20, 15)),
+    });
+    // 25 Oct 2026: the clock goes back one hour (a 25-hour day).
+    const list = [on(24, 100), on(26, 50), on(26, 25), on(30, 999), on(20, 999)];
+    expect(cumulativeByDay(list, new Date(2026, 9, 24), 4)).toEqual([100, 100, 175, 175]);
+    expect(cumulativeByDay([], new Date(2026, 9, 24), 0)).toEqual([]);
   });
 });

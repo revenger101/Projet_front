@@ -1,4 +1,12 @@
-import { addMonths, monthKey, periodRange, previousMonthToDate, rangeContains } from './dates';
+import {
+  addMonths,
+  frenchDay,
+  monthKey,
+  periodRange,
+  previousMonthToDate,
+  rangeContains,
+  rangeLabel,
+} from './dates';
 
 describe('dates', () => {
   const now = new Date(2026, 10, 29, 15, 30); // 29 Nov 2026, 15:30
@@ -62,5 +70,19 @@ describe('dates', () => {
   it('monthKey pads the month', () => {
     expect(monthKey(new Date(2026, 2, 5))).toBe('2026-03');
     expect(monthKey(now)).toBe('2026-11');
+  });
+
+  it('writes the first day of the month as "1er"', () => {
+    expect(frenchDay(new Date(2026, 11, 1))).toBe('1er');
+    expect(frenchDay(new Date(2026, 11, 21))).toBe('21');
+  });
+
+  it('describes a range of days in words', () => {
+    expect(rangeLabel(new Date(2026, 10, 1), new Date(2026, 10, 30))).toBe('du 1er au 30 novembre 2026');
+    expect(rangeLabel(new Date(2026, 9, 15), new Date(2026, 10, 14))).toBe('du 15 octobre au 14 novembre 2026');
+    expect(rangeLabel(new Date(2025, 11, 1), new Date(2026, 10, 30))).toBe(
+      'du 1er décembre 2025 au 30 novembre 2026',
+    );
+    expect(rangeLabel(new Date(2026, 4, 3), new Date(2026, 4, 3, 18))).toBe('le 3 mai 2026');
   });
 });

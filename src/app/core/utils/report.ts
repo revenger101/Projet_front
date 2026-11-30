@@ -114,3 +114,19 @@ export function compareByCategory(
   }
   return rows;
 }
+
+/**
+ * Running total, one value per day from `from` (`days` values): how the
+ * spending built up over the period. Expenses outside the days are ignored.
+ */
+export function cumulativeByDay(transactions: Transaction[], from: Date, days: number): number[] {
+  const start = startOfDay(from).getTime();
+  const daily = new Array<number>(Math.max(0, days)).fill(0);
+  for (const t of transactions) {
+    // Rounded: a day is 23 or 25 hours long when the clock changes.
+    const index = Math.round((startOfDay(t.date.toDate()).getTime() - start) / 86_400_000);
+    if (index >= 0 && index < daily.length) daily[index] += t.amount;
+  }
+  let sum = 0;
+  return daily.map((amount) => (sum += amount));
+}
