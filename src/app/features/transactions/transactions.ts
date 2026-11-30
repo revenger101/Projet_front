@@ -3,7 +3,6 @@ import { DatePipe, formatDate } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -34,6 +33,22 @@ import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog/co
 import { TransactionDialogLauncher } from './transaction-dialog/transaction-dialog-launcher';
 
 type SortKey = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';
+
+const SORT_LABELS: Record<SortKey, string> = {
+  date_desc: 'Plus récentes',
+  date_asc: 'Plus anciennes',
+  amount_desc: 'Montant décroissant',
+  amount_asc: 'Montant croissant',
+};
+
+/** Expenses of one day (date sort), or the whole page in one block (amount sort). */
+interface DayGroup {
+  key: string;
+  /** « Aujourd'hui », « Hier », « samedi 28 novembre »… null when not grouped by day. */
+  label: string | null;
+  total: number;
+  items: Transaction[];
+}
 
 const SORTERS: Record<SortKey, (a: Transaction, b: Transaction) => number> = {
   date_desc: (a, b) => b.date.toMillis() - a.date.toMillis(),
@@ -66,7 +81,6 @@ const sameFilters = (a: TransactionFilters, b: TransactionFilters) =>
     MoneyPipe,
     ToDatePipe,
     MatButtonModule,
-    MatCardModule,
     MatChipsModule,
     MatDatepickerModule,
     MatFormFieldModule,
@@ -95,6 +109,8 @@ export class Transactions {
   protected readonly periodLabels = PERIOD_LABELS;
   protected readonly periods = Object.keys(PERIOD_LABELS) as PeriodPreset[];
   protected readonly pageSizes = [10, 25, 50];
+  protected readonly sortLabels = SORT_LABELS;
+  protected readonly sortKeys = Object.keys(SORT_LABELS) as SortKey[];
 
   // ---------- Filters applied by Firestore ----------
   /** linkedSignal: starts from the query parameter, then the user can change it. */
@@ -190,10 +206,50 @@ export class Transactions {
     this.visible().reduce((sum, t) => sum + t.amount, 0),
   );
 
+  /** Sorted by date: one block per day with its total. Sorted by amount: one block. */
+  protected readonly groups = computed<DayGroup[]>(() => {
+    const items = this.visible();
+    if (!this.sort().startsWith('date')) {
+      return items.length ? [{ key: 'all', label: null, total: this.visibleTotal(), items }] : [];
+    }
+    const groups: DayGroup[] = [];
+    for (const t of items) {
+      const date = t.date.toDate();
+      const key = formatDate(date, 'yyyy-MM-dd', 'fr');
+      let group = groups.at(-1);
+      if (group?.key !== key) {
+        group = { key, label: this.dayLabel(date), total: 0, items: [] };
+        groups.push(group);
+      }
+      group.total += t.amount;
+      group.items.push(t);
+    }
+    return groups;
+  });
+
+  /** Chip labels of the active filters. */
+  protected readonly categoryChip = computed(() => {
+    const id = this.categoryFilter();
+    return id ? (this.categoryService.byId().get(id) ?? null) : null;
+  });
+
   protected readonly hasFilters = computed(
     () =>
       !!this.categoryFilter() || !!this.tagFilter() || this.period() !== 'all' || !!this.search(),
   );
+
+  private dayLabel(date: Date): string {
+    const today = new Date();
+    const days = Math.round(
+      (new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() -
+        new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()) /
+        86_400_000,
+    );
+    if (days === 0) return "Aujourd'hui";
+    if (days === 1) return 'Hier';
+    const format = date.getFullYear() === today.getFullYear() ? 'EEEE d MMMM' : 'EEEE d MMMM y';
+    return formatDate(date, format, 'fr');
+  }
 
   // ---------- Actions ----------
   protected nextPage(): void {

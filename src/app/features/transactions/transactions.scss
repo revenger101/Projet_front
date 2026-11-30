@@ -1,22 +1,115 @@
+// ---------- Search and filters ----------
+
 .filters {
   display: flex;
-  flex-flow: row wrap;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
   margin-bottom: 8px;
+}
 
-  mat-form-field {
-    flex: 1 1 170px;
+.search {
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 420px;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-card);
+  --mat-form-field-container-height: 44px;
+  --mat-form-field-container-vertical-padding: 10px;
+  // Half the height (not 999px: Material also sizes the outline from it).
+  --mat-form-field-outlined-container-shape: 22px;
+  --mat-form-field-outlined-outline-color: var(--app-line);
+  --mat-form-field-outlined-input-text-placeholder-color: var(--app-muted);
+}
+
+.chips {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+// Dropdown filter chip (Material 3 "filter chip with menu"): outlined when
+// empty, tonal once a value is chosen.
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-card);
+  color: var(--app-ink);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container);
   }
 
-  .search {
-    flex: 2 1 260px;
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
   }
 
-  .reset {
-    align-self: center;
+  &.active {
+    border-color: transparent;
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
   }
+
+  mat-icon {
+    flex: none;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  .caret {
+    margin-left: -2px;
+  }
+
+  &.sort {
+    margin-left: auto;
+    padding-right: 12px;
+    border-color: transparent;
+    background: none;
+    color: var(--mat-sys-primary);
+  }
+}
+
+.chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.range {
+  flex: 1 1 100%;
+  max-width: 360px;
+}
+
+.menu-count {
+  margin-left: 8px;
+  font: var(--mat-sys-label-small);
+  color: var(--app-muted);
+}
+
+.menu-empty {
+  margin: 0;
+  padding: 8px 16px;
+  font: var(--mat-sys-body-medium);
+  color: var(--app-muted);
 }
 
 .progress-slot {
@@ -24,33 +117,101 @@
   margin-bottom: 8px;
 }
 
+.summary {
+  margin: 0 0 20px;
+  font: var(--mat-sys-body-medium);
+  color: var(--app-muted);
+
+  strong {
+    font-family: var(--app-font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--app-ink);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---------- Days ----------
+
+.day + .day {
+  margin-top: 24px;
+}
+
+.day-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 8px;
+}
+
+.day-title {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+  font-family: var(--app-font-display);
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.day-total {
+  font: var(--mat-sys-label-large);
+  color: var(--app-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .transaction-list {
-  list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 12px;
-  background: var(--mat-sys-surface);
+  list-style: none;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-md);
+  background: var(--app-card);
   overflow: hidden;
 }
 
+// Row: the whole line opens the edit dialog; the menu holds « Supprimer ».
 .transaction {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 10px 4px 10px 16px;
+  padding-right: 4px;
 
   & + & {
-    border-top: 1px solid var(--mat-sys-outline-variant);
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+.row-main {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 12px 8px 12px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-low);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
   }
 }
 
 .main {
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .title {
@@ -61,16 +222,23 @@
 }
 
 .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
   font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
 }
 
-.tags {
-  margin-top: 2px;
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 
-  mat-chip {
-    --mat-chip-container-height: 24px;
-    cursor: pointer;
+  mat-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
   }
 }
 
@@ -80,9 +248,19 @@
   white-space: nowrap;
 }
 
-.empty {
-  padding: 16px 0;
+// Tags under the text, aligned with it (16px padding + 40px avatar + 14px gap).
+.tags {
+  grid-column: 1 / -1;
+  margin: -6px 0 0;
+  padding: 0 16px 12px 70px;
+
+  mat-chip {
+    --mat-chip-container-height: 24px;
+    cursor: pointer;
+  }
 }
+
+// ---------- Empty and pagination ----------
 
 .empty-state {
   display: flex;
@@ -90,12 +268,17 @@
   align-items: center;
   gap: 8px;
   padding: 48px 16px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
+  text-align: center;
+
+  p {
+    margin: 0 0 4px;
+  }
 
   mat-icon {
-    font-size: 48px;
-    width: 48px;
-    height: 48px;
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
   }
 }
 
@@ -105,14 +288,10 @@
   align-items: center;
   justify-content: flex-end;
   gap: 16px;
-  margin-top: 12px;
-
-  .total {
-    margin-right: auto;
-  }
+  margin-top: 16px;
 
   .page-size {
-    width: 110px;
+    width: 120px;
   }
 }
 
@@ -120,4 +299,32 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+// ---------- Phones ----------
+
+@media (max-width: 599.98px) {
+  .search {
+    max-width: none;
+  }
+
+  .row-main {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding-left: 12px;
+
+    .category-avatar {
+      width: 36px;
+      height: 36px;
+    }
+  }
+
+  .tags {
+    padding-left: 60px;
+  }
+
+  .pager {
+    justify-content: space-between;
+  }
 }

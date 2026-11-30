@@ -1,95 +1,134 @@
-<div class="page-header">
-  <h1 class="page-title">Transactions</h1>
-</div>
+<h1 class="page-title">Transactions</h1>
 
-<!-- ---------- Filters ---------- -->
-<mat-card appearance="outlined" class="filters">
-  <mat-form-field class="search" subscriptSizing="dynamic">
-    <mat-label>Rechercher</mat-label>
-    <mat-icon matIconPrefix>search</mat-icon>
-    <input
-      matInput
-      type="search"
-      autocomplete="off"
-      [value]="search()"
-      (input)="search.set($any($event.target).value)"
-    />
-    <mat-hint>Description, catégorie ou tag (page affichée)</mat-hint>
-  </mat-form-field>
-
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Catégorie</mat-label>
-    <mat-select [value]="categoryFilter()" (valueChange)="categoryFilter.set($event)">
-      <mat-option value="">Toutes</mat-option>
-      @for (category of categoryService.categories(); track category.id) {
-        <mat-option [value]="category.id">
-          <mat-icon [style.color]="category.color">{{ category.icon }}</mat-icon>
-          {{ category.name }}
-        </mat-option>
+<!-- ---------- Search and filters ---------- -->
+<div class="filters">
+  <div class="search">
+    <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+      <mat-icon matIconPrefix>search</mat-icon>
+      <input
+        matInput
+        type="search"
+        autocomplete="off"
+        placeholder="Rechercher dans cette page"
+        aria-label="Rechercher une description, une catégorie ou un tag dans la page affichée"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+      @if (search()) {
+        <button mat-icon-button matIconSuffix type="button" aria-label="Effacer la recherche" (click)="search.set('')">
+          <mat-icon>close</mat-icon>
+        </button>
       }
-    </mat-select>
-  </mat-form-field>
+    </mat-form-field>
+  </div>
 
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Tag</mat-label>
-    <mat-select [value]="tagFilter()" (valueChange)="tagFilter.set($event)">
-      <mat-option value="">Tous</mat-option>
-      @for (stat of tagOptions(); track stat.tag) {
-        <mat-option [value]="stat.tag">
-          {{ stat.tag }}@if (stat.count) { ({{ stat.count }})}
-        </mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
+  <div class="chips" role="group" aria-label="Filtres">
+    <button type="button" class="filter-chip" [class.active]="period() !== 'all'" [matMenuTriggerFor]="periodMenu">
+      <mat-icon>calendar_month</mat-icon>
+      <span class="chip-text">{{ period() === 'all' ? 'Période' : periodLabels[period()] }}</span>
+      <mat-icon class="caret">arrow_drop_down</mat-icon>
+    </button>
 
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Période</mat-label>
-    <mat-select [value]="period()" (valueChange)="period.set($event)">
-      @for (p of periods; track p) {
-        <mat-option [value]="p">{{ periodLabels[p] }}</mat-option>
+    <button type="button" class="filter-chip" [class.active]="!!categoryFilter()" [matMenuTriggerFor]="categoryMenu">
+      @if (categoryChip(); as category) {
+        <span class="chip-dot" [style.background-color]="category.color"></span>
+        <span class="chip-text">{{ category.name }}</span>
+      } @else {
+        <mat-icon>category</mat-icon>
+        <span class="chip-text">{{ categoryFilter() ? 'Catégorie supprimée' : 'Catégorie' }}</span>
       }
-    </mat-select>
-  </mat-form-field>
+      <mat-icon class="caret">arrow_drop_down</mat-icon>
+    </button>
+
+    <button type="button" class="filter-chip" [class.active]="!!tagFilter()" [matMenuTriggerFor]="tagMenu">
+      <mat-icon>sell</mat-icon>
+      <span class="chip-text">{{ tagFilter() || 'Tag' }}</span>
+      <mat-icon class="caret">arrow_drop_down</mat-icon>
+    </button>
+
+    @if (hasFilters()) {
+      <button mat-button type="button" class="reset" (click)="resetFilters()">Effacer les filtres</button>
+    }
+
+    <button type="button" class="filter-chip sort" [matMenuTriggerFor]="sortMenu" [attr.aria-label]="'Trier : ' + sortLabels[sort()]">
+      <mat-icon>swap_vert</mat-icon>
+      <span class="chip-text">{{ sortLabels[sort()] }}</span>
+    </button>
+  </div>
 
   @if (period() === 'custom') {
-    <mat-form-field subscriptSizing="dynamic">
+    <mat-form-field appearance="outline" class="range" subscriptSizing="dynamic">
       <mat-label>Du … au …</mat-label>
       <mat-date-range-input [rangePicker]="rangePicker">
-        <input
-          matStartDate
-          placeholder="Début"
-          [value]="customStart()"
-          (dateChange)="customStart.set($event.value)"
-        />
-        <input
-          matEndDate
-          placeholder="Fin"
-          [value]="customEnd()"
-          (dateChange)="customEnd.set($event.value)"
-        />
+        <input matStartDate placeholder="Début" [value]="customStart()" (dateChange)="customStart.set($event.value)" />
+        <input matEndDate placeholder="Fin" [value]="customEnd()" (dateChange)="customEnd.set($event.value)" />
       </mat-date-range-input>
       <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
       <mat-date-range-picker #rangePicker />
     </mat-form-field>
   }
+</div>
 
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Trier par</mat-label>
-    <mat-select [value]="sort()" (valueChange)="sort.set($event)">
-      <mat-option value="date_desc">Date (récentes d'abord)</mat-option>
-      <mat-option value="date_asc">Date (anciennes d'abord)</mat-option>
-      <mat-option value="amount_desc">Montant décroissant</mat-option>
-      <mat-option value="amount_asc">Montant croissant</mat-option>
-    </mat-select>
-  </mat-form-field>
-
-  @if (hasFilters()) {
-    <button mat-button type="button" class="reset" (click)="resetFilters()">
-      <mat-icon>filter_alt_off</mat-icon>
-      Réinitialiser
+<mat-menu #periodMenu="matMenu">
+  @for (p of periods; track p) {
+    <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="period() === p" (click)="period.set(p)">
+      <mat-icon>{{ period() === p ? 'check' : '' }}</mat-icon>
+      {{ periodLabels[p] }}
     </button>
   }
-</mat-card>
+</mat-menu>
+
+<mat-menu #categoryMenu="matMenu">
+  <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="!categoryFilter()" (click)="categoryFilter.set('')">
+    <mat-icon>{{ categoryFilter() ? '' : 'check' }}</mat-icon>
+    Toutes les catégories
+  </button>
+  @for (category of categoryService.categories(); track category.id) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemradio"
+      [attr.aria-checked]="categoryFilter() === category.id"
+      (click)="categoryFilter.set(category.id)"
+    >
+      <mat-icon [style.color]="category.color">{{ categoryFilter() === category.id ? 'check' : category.icon }}</mat-icon>
+      {{ category.name }}
+    </button>
+  }
+</mat-menu>
+
+<mat-menu #tagMenu="matMenu">
+  <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="!tagFilter()" (click)="tagFilter.set('')">
+    <mat-icon>{{ tagFilter() ? '' : 'check' }}</mat-icon>
+    Tous les tags
+  </button>
+  @for (stat of tagOptions(); track stat.tag) {
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemradio"
+      [attr.aria-checked]="tagFilter() === stat.tag"
+      (click)="tagFilter.set(stat.tag)"
+    >
+      <mat-icon>{{ tagFilter() === stat.tag ? 'check' : '' }}</mat-icon>
+      {{ stat.tag }}
+      @if (stat.count) {
+        <span class="menu-count">{{ stat.count }}</span>
+      }
+    </button>
+  } @empty {
+    <p class="menu-empty">Aucun tag pour l'instant.</p>
+  }
+</mat-menu>
+
+<mat-menu #sortMenu="matMenu" xPosition="before">
+  @for (key of sortKeys; track key) {
+    <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="sort() === key" (click)="sort.set(key)">
+      <mat-icon>{{ sort() === key ? 'check' : '' }}</mat-icon>
+      {{ sortLabels[key] }}
+    </button>
+  }
+</mat-menu>
 
 <!-- ---------- List ---------- -->
 <div class="progress-slot">
@@ -102,58 +141,88 @@
   <p class="form-error" role="alert">{{ errorMessage() }}</p>
 } @else if (!loading()) {
   @if (visible().length > 0) {
-    <ul class="transaction-list" aria-label="Liste des dépenses">
-      @for (t of visible(); track t.id) {
-        @let category = categoryService.byId().get(t.categoryId);
-        <li class="transaction">
-          <span class="category-avatar" [style.background-color]="category?.color">
-            <mat-icon>{{ category?.icon ?? 'help' }}</mat-icon>
-          </span>
-
-          <div class="main">
-            <span class="title">{{ t.description || category?.name || 'Dépense' }}</span>
-            <span class="meta">
-              {{ category?.name ?? 'Catégorie inconnue' }} · {{ t.date | toDate | date: 'EEE d MMM y' }}
-              @if (t.source !== 'manual') {
-                · {{ t.source === 'csv' ? 'import CSV' : 'planifiée' }}
-              }
-            </span>
-            @if (t.tags.length) {
-              <mat-chip-set class="tags" aria-label="Tags">
-                @for (tag of t.tags; track tag) {
-                  <mat-chip (click)="tagFilter.set(tag)" [matTooltip]="'Filtrer par « ' + tag + ' »'">
-                    {{ tag }}
-                  </mat-chip>
-                }
-              </mat-chip-set>
-            }
-          </div>
-
-          <span class="amount">{{ t.amount | money: currency() }}</span>
-
-          <button
-            mat-icon-button
-            type="button"
-            [matMenuTriggerFor]="rowMenu"
-            [attr.aria-label]="'Actions pour ' + (t.description || 'cette dépense')"
-          >
-            <mat-icon>more_vert</mat-icon>
-          </button>
-          <mat-menu #rowMenu="matMenu" xPosition="before">
-            <button mat-menu-item type="button" (click)="openEdit(t)">
-              <mat-icon>edit</mat-icon>
-              Modifier
-            </button>
-            <button mat-menu-item type="button" (click)="confirmDelete(t)">
-              <mat-icon>delete</mat-icon>
-              Supprimer
-            </button>
-          </mat-menu>
-        </li>
+    <p class="summary" aria-live="polite">
+      <strong>{{ visibleTotal() | money: currency() }}</strong>
+      pour {{ visible().length }} dépense{{ visible().length > 1 ? 's' : '' }}
+      @if (hasNext() || pageNumber() > 1) {
+        sur cette page
       }
-    </ul>
+    </p>
+
+    @for (group of groups(); track group.key) {
+      <section class="day" [attr.aria-label]="group.label ?? 'Dépenses'">
+        @if (group.label) {
+          <div class="day-head">
+            <h2 class="day-title">{{ group.label }}</h2>
+            <span class="day-total">{{ group.total | money: currency() }}</span>
+          </div>
+        }
+        <ul class="transaction-list">
+          @for (t of group.items; track t.id) {
+            @let category = categoryService.byId().get(t.categoryId);
+            <li class="transaction">
+              <button type="button" class="row-main" (click)="openEdit(t)">
+                <span class="category-avatar" [style.background-color]="category?.color">
+                  <mat-icon>{{ category?.icon ?? 'help' }}</mat-icon>
+                </span>
+                <span class="main">
+                  <span class="title">{{ t.description || category?.name || 'Dépense' }}</span>
+                  <span class="meta">
+                    <span>{{ category?.name ?? 'Catégorie inconnue' }}</span>
+                    @if (!group.label) {
+                      <span>{{ t.date | toDate | date: 'd MMM y' }}</span>
+                    }
+                    @if (t.source !== 'manual') {
+                      <span class="source">
+                        <mat-icon>{{ t.source === 'csv' ? 'upload_file' : 'event_repeat' }}</mat-icon>
+                        {{ t.source === 'csv' ? 'Import CSV' : 'Planifiée' }}
+                      </span>
+                    }
+                  </span>
+                </span>
+                <span class="amount">{{ t.amount | money: currency() }}</span>
+              </button>
+
+              <button
+                mat-icon-button
+                type="button"
+                class="row-menu"
+                [matMenuTriggerFor]="rowMenu"
+                [attr.aria-label]="'Actions pour ' + (t.description || category?.name || 'cette dépense')"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #rowMenu="matMenu" xPosition="before">
+                <button mat-menu-item type="button" (click)="openEdit(t)">
+                  <mat-icon>edit</mat-icon>
+                  Modifier
+                </button>
+                <button mat-menu-item type="button" (click)="confirmDelete(t)">
+                  <mat-icon>delete</mat-icon>
+                  Supprimer
+                </button>
+              </mat-menu>
+
+              @if (t.tags.length) {
+                <mat-chip-set class="tags" aria-label="Tags">
+                  @for (tag of t.tags; track tag) {
+                    <mat-chip (click)="tagFilter.set(tag)" [matTooltip]="'Filtrer par « ' + tag + ' »'">
+                      {{ tag }}
+                    </mat-chip>
+                  }
+                </mat-chip-set>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
   } @else if (hasFilters() || pageNumber() > 1) {
-    <p class="placeholder empty">Aucune dépense ne correspond à ces critères.</p>
+    <div class="empty-state">
+      <mat-icon>search_off</mat-icon>
+      <p>Aucune dépense ne correspond à ces filtres.</p>
+      <button mat-stroked-button type="button" (click)="resetFilters()">Effacer les filtres</button>
+    </div>
   } @else {
     <div class="empty-state">
       <mat-icon>receipt_long</mat-icon>
@@ -165,12 +234,7 @@
   <!-- ---------- Pagination ---------- -->
   @if (visible().length > 0 || pageNumber() > 1) {
     <div class="pager">
-      <span class="total">
-        Total affiché : <strong>{{ visibleTotal() | money: currency() }}</strong>
-        ({{ visible().length }} dépense{{ visible().length > 1 ? 's' : '' }})
-      </span>
-
-      <mat-form-field subscriptSizing="dynamic" class="page-size">
+      <mat-form-field subscriptSizing="dynamic" appearance="outline" class="page-size">
         <mat-label>Par page</mat-label>
         <mat-select [value]="pageSize()" (valueChange)="pageSize.set($event)">
           @for (size of pageSizes; track size) {
@@ -190,13 +254,7 @@
           <mat-icon>chevron_left</mat-icon>
         </button>
         <span aria-live="polite">Page {{ pageNumber() }}</span>
-        <button
-          mat-icon-button
-          type="button"
-          aria-label="Page suivante"
-          [disabled]="!hasNext()"
-          (click)="nextPage()"
-        >
+        <button mat-icon-button type="button" aria-label="Page suivante" [disabled]="!hasNext()" (click)="nextPage()">
           <mat-icon>chevron_right</mat-icon>
         </button>
       </div>
