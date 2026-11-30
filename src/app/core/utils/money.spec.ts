@@ -1,4 +1,4 @@
-import { convertMinorUnits, formatMoney, fromMinorUnits, toMinorUnits } from './money';
+import { convertMinorUnits, formatMoney, fromMinorUnits, splitMoney, toMinorUnits } from './money';
 
 describe('money utils', () => {
   it('converts TND to millimes without floating-point errors', () => {
@@ -15,6 +15,13 @@ describe('money utils', () => {
     const text = formatMoney(12500, 'TND').replace(/\s/g, ' ');
     expect(text).toContain('12,500');
     expect(text).toContain('TND');
+  });
+
+  it('splits the number from the currency', () => {
+    const { amount, currency } = splitMoney(1245300, 'TND');
+    expect(amount.replace(/\s/g, ' ')).toBe('1 245,300');
+    expect(currency).toBe('TND');
+    expect(splitMoney(-1999, 'EUR').amount).toBe('-19,99');
   });
 
   it('converts between currencies with a fixed rate and the right minor unit', () => {

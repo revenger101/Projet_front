@@ -33,6 +33,30 @@ export function formatMoney(minor: number, currency: CurrencyCode, locale = 'fr-
   }).format(fromMinorUnits(minor, currency));
 }
 
+/**
+ * The number and the currency apart, to set them in two sizes (dashboard hero):
+ * 1245300 TND -> { amount: "1 245,300", currency: "TND" }.
+ */
+export function splitMoney(
+  minor: number,
+  currency: CurrencyCode,
+  locale = 'fr-FR',
+): { amount: string; currency: string } {
+  const decimals = CURRENCY_DECIMALS[currency];
+  const parts = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).formatToParts(fromMinorUnits(minor, currency));
+  const symbol = parts.find((p) => p.type === 'currency')?.value ?? currency;
+  const amount = parts
+    .filter((p) => p.type !== 'currency' && p.type !== 'literal')
+    .map((p) => p.value)
+    .join('');
+  return { amount, currency: symbol };
+}
+
 /** Name shown next to each code in the currency picker. */
 export const CURRENCY_NAMES: Record<CurrencyCode, string> = {
   TND: 'Dinar tunisien',
