@@ -1,10 +1,18 @@
-<!-- Header of the printed version only -->
+<!-- Letterhead of the printed version only -->
 <header class="print-only print-header">
-  <strong>Rapport de dépenses</strong>
-  @if (userName()) {
-    <span>{{ userName() }}</span>
-  }
-  <span>Généré le {{ generatedAt | date: 'dd/MM/yyyy à HH:mm' }}</span>
+  <div class="print-brand">
+    <app-logo [size]="26" />
+    <div>
+      <strong>Rapport de dépenses</strong>
+      <span>Mes Dépenses</span>
+    </div>
+  </div>
+  <div class="print-meta">
+    @if (userName()) {
+      <span>{{ userName() }}</span>
+    }
+    <span>Généré le {{ generatedAt | date: 'd MMMM y à HH:mm' }}</span>
+  </div>
 </header>
 
 <div class="page-header no-print">
@@ -14,7 +22,7 @@
       <mat-icon>download</mat-icon>
       Exporter en CSV
     </button>
-    <mat-menu #exportMenu="matMenu">
+    <mat-menu #exportMenu="matMenu" xPosition="before">
       <button mat-menu-item type="button" (click)="exportTransactions()">
         <mat-icon>receipt_long</mat-icon>
         <span>Dépenses détaillées ({{ transactions().length }})</span>
@@ -24,24 +32,32 @@
         <span>Résumé par catégorie</span>
       </button>
     </mat-menu>
-    <button mat-flat-button type="button" [disabled]="loading()" (click)="print()">
+    <button mat-stroked-button type="button" [disabled]="loading()" (click)="print()">
       <mat-icon>print</mat-icon>
       Imprimer / PDF
     </button>
   </div>
 </div>
 
+<!-- ---------- Period ---------- -->
 <div class="filters no-print">
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Période</mat-label>
-    <mat-select [value]="period()" (valueChange)="period.set($event)">
-      @for (p of periods; track p) {
-        <mat-option [value]="p">{{ periodLabels[p] }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
+  <mat-chip-listbox
+    [formControl]="periodControl"
+    aria-label="Période du rapport"
+    class="period-chips"
+    [hideSingleSelectionIndicator]="true"
+  >
+    @for (p of periods; track p.value) {
+      <mat-chip-option [value]="p.value">
+        @if (p.value === 'custom') {
+          <mat-icon matChipAvatar>date_range</mat-icon>
+        }
+        {{ p.label }}
+      </mat-chip-option>
+    }
+  </mat-chip-listbox>
   @if (period() === 'custom') {
-    <mat-form-field subscriptSizing="dynamic">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="range-field">
       <mat-label>Du … au …</mat-label>
       <mat-date-range-input [rangePicker]="rangePicker">
         <input matStartDate placeholder="Début" [value]="customStart()" (dateChange)="customStart.set($event.value)" />
@@ -63,25 +79,6 @@
   <p class="form-error" role="alert">{{ errorMessage() }}</p>
 }
 
-@let range = shownRange();
-@let prev = previous();
-<section class="period" aria-live="polite">
-  <h2 class="period-title">
-    @if (range.from) {
-      Du {{ range.from | date: 'd MMMM y' }} au {{ range.to | date: 'd MMMM y' }}
-    } @else {
-      Toutes les dépenses
-    }
-  </h2>
-  @if (prev) {
-    <p class="period-hint">
-      Comparé à la période précédente : du {{ prev.from | date: 'd MMMM y' }} au {{ prev.to | date: 'd MMMM y' }}
-    </p>
-  } @else {
-    <p class="period-hint">Pas de comparaison pour cette période.</p>
-  }
-</section>
-
 <!-- Change vs the previous period (expenses: up = spending more) -->
 <ng-template #changeTpl let-value>
   @if (value === null || value === undefined) {
@@ -94,88 +91,152 @@
   }
 </ng-template>
 
-<!-- ---------- Key figures ---------- -->
+@let prev = previous();
 @let cur = current();
 @let ch = change();
-<section class="kpis" aria-label="Chiffres de la période">
-  <mat-card appearance="outlined" class="kpi">
-    <span class="kpi-label">Total dépensé</span>
-    <span class="kpi-value">{{ cur.total | money: currency() }}</span>
-    @if (prev) {
-      <span class="kpi-detail">
-        <ng-container *ngTemplateOutlet="changeTpl; context: { $implicit: ch?.total }" />
-        vs {{ prev.total | money: currency() }}
-      </span>
-    }
-  </mat-card>
-  <mat-card appearance="outlined" class="kpi">
-    <span class="kpi-label">Moyenne journalière</span>
-    <span class="kpi-value">{{ cur.dailyAverage | money: currency() }}</span>
-    <span class="kpi-detail">
-      sur {{ cur.days }} jour{{ cur.days > 1 ? 's' : '' }}
-      @if (prev) {
-        · <ng-container *ngTemplateOutlet="changeTpl; context: { $implicit: ch?.dailyAverage }" />
-        vs {{ prev.dailyAverage | money: currency() }}
+
+<!-- ---------- Summary: total, comparison, pace ---------- -->
+<section class="summary" aria-labelledby="period-title" aria-live="polite">
+  <div class="summary-figures">
+    <h2 class="period-title" id="period-title">{{ rangeText() ?? 'Toutes les dépenses' }}</h2>
+
+    <p class="total">
+      <span class="visually-hidden">Total dépensé : </span>
+      <span class="total-amount">{{ totalParts().amount }}</span>
+      <span class="total-currency">{{ totalParts().currency }}</span>
+    </p>
+
+    <p class="comparison">
+      @if (!prev) {
+        Pas de comparaison pour cette période.
+      } @else if (ch?.total === null) {
+        Rien à comparer : aucune dépense {{ previousText() }}.
+      } @else if (ch?.total === 0) {
+        <mat-icon aria-hidden="true">remove</mat-icon>
+        <span>Autant que {{ previousText() }}.</span>
+      } @else {
+        @let up = (ch?.total ?? 0) > 0;
+        <mat-icon aria-hidden="true" [class.up]="up" [class.down]="!up">{{ up ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+        <span>
+          <strong [class.up]="up" [class.down]="!up">{{ (up ? ch?.total : -(ch?.total ?? 0)) | number: '1.0-0' }} %</strong>
+          {{ up ? 'de plus' : 'de moins' }} que {{ previousText() }}
+          <span class="muted">({{ prev.total | money: currency() }})</span>
+        </span>
       }
-    </span>
-  </mat-card>
-  <mat-card appearance="outlined" class="kpi">
-    <span class="kpi-label">Nombre de dépenses</span>
-    <span class="kpi-value">{{ cur.count }}</span>
-    @if (prev) {
-      <span class="kpi-detail">
-        <ng-container *ngTemplateOutlet="changeTpl; context: { $implicit: ch?.count }" />
-        vs {{ prev.count }}
-      </span>
-    }
-  </mat-card>
+    </p>
+
+    <dl class="facts">
+      <div>
+        <dt>Moyenne par jour</dt>
+        <dd>
+          <span class="fact-value">{{ cur.dailyAverage | money: currency() }}</span>
+          @if (prev) {
+            <ng-container *ngTemplateOutlet="changeTpl; context: { $implicit: ch?.dailyAverage }" />
+          }
+        </dd>
+        <dd class="fact-note">sur {{ cur.days }} jour{{ cur.days > 1 ? 's' : '' }}</dd>
+      </div>
+      <div>
+        <dt>Dépenses</dt>
+        <dd>
+          <span class="fact-value">{{ cur.count }}</span>
+          @if (prev) {
+            <ng-container *ngTemplateOutlet="changeTpl; context: { $implicit: ch?.count }" />
+          }
+        </dd>
+        @if (prev) {
+          <dd class="fact-note">contre {{ prev.count }} avant</dd>
+        }
+      </div>
+    </dl>
+  </div>
+
+  @if (pace(); as p) {
+    <figure class="pace">
+      <figcaption>
+        <span class="pace-title">Dépenses cumulées, jour après jour</span>
+        @if (p.previous) {
+          <span class="legend">
+            <span class="legend-item"><span class="line"></span>Cette période</span>
+            <span class="legend-item"><span class="line dashed"></span>Période précédente</span>
+          </span>
+        }
+      </figcaption>
+      @defer (on viewport) {
+        <app-pace-chart
+          [current]="p.current"
+          [from]="p.from"
+          [previous]="p.previous"
+          [previousFrom]="p.previousFrom"
+          [currency]="currency()"
+        />
+      } @placeholder {
+        <div class="chart-placeholder"></div>
+      }
+    </figure>
+  }
 </section>
 
 <!-- ---------- Breakdown by category ---------- -->
 <section class="block" aria-labelledby="categories-title">
-  <h2 class="section-title" id="categories-title">Répartition par catégorie</h2>
-  <mat-card appearance="outlined" class="table-card">
+  <div class="block-header">
+    <h2 class="section-title" id="categories-title">Par catégorie</h2>
+    @if (prev && categories().length) {
+      <span class="legend" aria-hidden="true">
+        <span class="legend-item"><span class="bar-sample"></span>Cette période</span>
+        <span class="legend-item"><span class="tick-sample"></span>Période précédente</span>
+      </span>
+    }
+  </div>
+  <div class="card">
     @if (categories().length) {
-      <table class="simple-table">
+      <table class="simple-table categories">
         <thead>
           <tr>
             <th scope="col">Catégorie</th>
-            <th scope="col" class="num">Dépenses</th>
             <th scope="col" class="num">Total</th>
-            <th scope="col" class="share-col">Part</th>
             @if (prev) {
-              <th scope="col" class="num">Période préc.</th>
-              <th scope="col" class="num">Évolution</th>
+              <th scope="col" class="num col-change">Évolution</th>
             }
           </tr>
         </thead>
         <tbody>
           @for (row of categories(); track row.categoryId) {
             <tr>
-              <td>
-                <a routerLink="/transactions" [queryParams]="{ category: row.categoryId }">
-                  <span class="swatch" [style.background-color]="row.color"></span>
-                  {{ row.name }}
-                </a>
-              </td>
-              <td class="num">{{ row.count }}</td>
-              <td class="num">{{ row.total | money: currency() }}</td>
-              <td class="share-col">
-                <span class="share">
-                  <span class="meter">
-                    <span
-                      class="meter-fill"
-                      [style.background-color]="row.color"
-                      [style.width.%]="maxShare() ? (row.share / maxShare()) * 100 : 0"
-                    ></span>
-                  </span>
-                  <span class="num">{{ row.share | percent: '1.0-0' }}</span>
+              <td class="category-cell">
+                <span class="category-line">
+                  <a routerLink="/transactions" [queryParams]="{ category: row.categoryId }">
+                    <span class="swatch" [style.background-color]="row.color"></span>
+                    {{ row.name }}
+                  </a>
+                  <span class="share">{{ row.share | percent: '1.0-0' }}</span>
+                </span>
+                <!-- Bar: this period; tick: the previous one (same scale). -->
+                <span class="bar-track" aria-hidden="true">
+                  <span
+                    class="bar"
+                    [style.background-color]="row.color"
+                    [style.width.%]="(row.total / categoryScale()) * 100"
+                  ></span>
+                  @if (prev && row.previousTotal) {
+                    <span class="tick" [style.left.%]="(row.previousTotal / categoryScale()) * 100"></span>
+                  }
                 </span>
               </td>
+              <td class="num">
+                <span class="amount">{{ row.total | money: currency() }}</span>
+                <span class="sub count-sub">{{ row.count }} dépense{{ row.count > 1 ? 's' : '' }}</span>
+                <!-- Phones: the change goes under the total (no Évolution column). -->
+                @if (prev) {
+                  <span class="sub change-sub">
+                    <ng-container *ngTemplateOutlet="changeTpl; context: { $implicit: row.change }" />
+                  </span>
+                }
+              </td>
               @if (prev) {
-                <td class="num">{{ row.previousTotal | money: currency() }}</td>
-                <td class="num">
+                <td class="num col-change">
                   <ng-container *ngTemplateOutlet="changeTpl; context: { $implicit: row.change }" />
+                  <span class="sub">avant : {{ row.previousTotal | money: currency() }}</span>
                 </td>
               }
             </tr>
@@ -184,52 +245,75 @@
         <tfoot>
           <tr>
             <th scope="row">Total</th>
-            <td class="num">{{ cur.count }}</td>
-            <td class="num">{{ cur.total | money: currency() }}</td>
-            <td class="share-col"><span class="num">100 %</span></td>
+            <td class="num">
+              <span class="amount">{{ cur.total | money: currency() }}</span>
+              <span class="sub count-sub">{{ cur.count }} dépense{{ cur.count > 1 ? 's' : '' }}</span>
+              @if (prev) {
+                <span class="sub change-sub">
+                  <ng-container *ngTemplateOutlet="changeTpl; context: { $implicit: ch?.total }" />
+                </span>
+              }
+            </td>
             @if (prev) {
-              <td class="num">{{ prev.total | money: currency() }}</td>
-              <td class="num">
+              <td class="num col-change">
                 <ng-container *ngTemplateOutlet="changeTpl; context: { $implicit: ch?.total }" />
+                <span class="sub">avant : {{ prev.total | money: currency() }}</span>
               </td>
             }
           </tr>
         </tfoot>
       </table>
     } @else if (!loading()) {
-      <p class="placeholder">Aucune dépense sur cette période.</p>
+      <p class="placeholder">Aucune dépense sur cette période. Choisissez une autre période ci-dessus.</p>
     }
-  </mat-card>
+  </div>
 </section>
 
 <!-- ---------- Detail ---------- -->
 @if (transactions().length) {
-  <section class="block" aria-labelledby="detail-title">
-    <h2 class="section-title" id="detail-title">Détail des dépenses</h2>
-    <mat-card appearance="outlined" class="table-card">
-      <table class="simple-table">
+  <section class="block detail-block" aria-labelledby="detail-title">
+    <div class="block-header">
+      <h2 class="section-title" id="detail-title">Détail des dépenses</h2>
+      <span class="block-note">{{ transactions().length }} dépense{{ transactions().length > 1 ? 's' : '' }}</span>
+    </div>
+    <div class="card">
+      <table class="simple-table detail">
         <thead>
           <tr>
             <th scope="col">Date</th>
             <th scope="col">Description</th>
-            <th scope="col">Catégorie</th>
-            <th scope="col">Tags</th>
+            <th scope="col" class="col-category">Catégorie</th>
+            <th scope="col" class="col-tags">Tags</th>
             <th scope="col" class="num">Montant</th>
           </tr>
         </thead>
         <tbody>
           @for (t of detail(); track t.id) {
+            @let date = t.date | toDate;
             <tr>
-              <td class="nowrap">{{ t.date | toDate | date: 'dd/MM/yyyy' }}</td>
-              <td>{{ t.description || '—' }}</td>
-              <td class="nowrap">
-                <span class="category-cell">
+              <td class="date">
+                <time [attr.datetime]="date | date: 'yyyy-MM-dd'">{{ date | date: 'd MMM y' }}</time>
+              </td>
+              <td>
+                {{ t.description || '—' }}
+                <!-- Phones: the category goes under the description. -->
+                <span class="sub category-sub">
                   <span class="swatch" [style.background-color]="categoryColor(t.categoryId)"></span>
                   {{ categoryName(t.categoryId) }}
                 </span>
               </td>
-              <td class="tags">{{ t.tags.join(', ') }}</td>
-              <td class="num">{{ t.amount | money: currency() }}</td>
+              <td class="col-category">
+                <span class="category-inline">
+                  <span class="swatch" [style.background-color]="categoryColor(t.categoryId)"></span>
+                  {{ categoryName(t.categoryId) }}
+                </span>
+              </td>
+              <td class="col-tags">
+                @for (tag of t.tags; track tag) {
+                  <span class="tag">{{ tag }}</span>
+                }
+              </td>
+              <td class="num amount">{{ t.amount | money: currency() }}</td>
             </tr>
           }
         </tbody>
@@ -241,6 +325,6 @@
           </button>
         </div>
       }
-    </mat-card>
+    </div>
   </section>
 }

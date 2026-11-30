@@ -1,16 +1,24 @@
-import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe, NgTemplateOutlet, PercentPipe, formatDate } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
-import { switchMap } from 'rxjs';
+import { filter, switchMap } from 'rxjs';
 import { UNKNOWN_CATEGORY_COLOR } from '../../core/data/default-categories';
 import { LoadState, valueOf, withLoadState } from '../../core/firebase/firestore-utils';
 import { Transaction } from '../../core/models';
@@ -20,15 +28,38 @@ import { CategoryService } from '../../core/services/category.service';
 import { ProfileService } from '../../core/services/profile.service';
 import { TransactionService } from '../../core/services/transaction.service';
 import { CsvCell, downloadCsv, toCsv } from '../../core/utils/csv';
-import { DateRange, PERIOD_LABELS, PeriodPreset, addDays, sameRange, startOfDay } from '../../core/utils/dates';
-import { fromMinorUnits } from '../../core/utils/money';
-import { compareByCategory, coveringRange, dayCount, reportPeriods } from '../../core/utils/report';
+import { DateRange, PeriodPreset, addDays, rangeLabel, sameRange, startOfDay } from '../../core/utils/dates';
+import { fromMinorUnits, splitMoney } from '../../core/utils/money';
+import {
+  compareByCategory,
+  coveringRange,
+  cumulativeByDay,
+  dayCount,
+  reportPeriods,
+} from '../../core/utils/report';
 import { filterByRange, percentChange, sumAmounts } from '../../core/utils/stats';
+import { Logo } from '../../shared/logo/logo';
+import { PaceChart } from './pace-chart';
 
-/** Periods offered by the report, in display order. */
-const PERIODS: PeriodPreset[] = ['this_month', 'last_month', 'last_30_days', 'this_year', 'all', 'custom'];
+/** Periods offered by the report, in display order, with their chip label. */
+const PERIODS: { value: PeriodPreset; label: string }[] = [
+  { value: 'this_month', label: 'Ce mois-ci' },
+  { value: 'last_month', label: 'Mois dernier' },
+  { value: 'last_30_days', label: '30 derniers jours' },
+  { value: 'this_year', label: 'Cette année' },
+  { value: 'all', label: 'Tout' },
+  { value: 'custom', label: 'Personnalisée' },
+];
 /** Expenses shown in the detail table before "Afficher tout". */
 const DETAIL_PREVIEW = 25;
+
+/** Data of the pace chart: running totals of both periods. */
+interface PaceData {
+  from: Date;
+  current: number[];
+  previousFrom: Date | null;
+  previous: number[] | null;
+}
 
 /** Totals of one period. */
 interface PeriodFigures {
@@ -64,13 +95,15 @@ const isoDay = (date: Date) => formatDate(date, 'yyyy-MM-dd', 'fr');
     ToDatePipe,
     RouterLink,
     MatButtonModule,
-    MatCardModule,
+    ReactiveFormsModule,
+    MatChipsModule,
     MatDatepickerModule,
     MatFormFieldModule,
     MatIconModule,
     MatMenuModule,
     MatProgressBarModule,
-    MatSelectModule,
+    Logo,
+    PaceChart,
   ],
   templateUrl: './reports.html',
   styleUrl: './reports.scss',
@@ -81,14 +114,30 @@ export class Reports {
   private readonly profileService = inject(ProfileService);
   private readonly injector = inject(Injector);
 
+  constructor() {
+    // Clicking the selected chip unselects it: select it again (after the
+    // listbox's own update, or it would undo this one).
+    let last = this.periodControl.value;
+    this.periodControl.valueChanges.subscribe((value) => {
+      if (value) last = value;
+      else queueMicrotask(() => this.periodControl.setValue(last));
+    });
+  }
+
   protected readonly currency = this.profileService.currency;
   protected readonly userName = computed(() => this.profileService.profile()?.displayName ?? '');
   protected readonly periods = PERIODS;
-  protected readonly periodLabels = PERIOD_LABELS;
   protected readonly generatedAt = new Date();
 
   // ---------- Period ----------
-  protected readonly period = signal<PeriodPreset>('this_month');
+  /** Chips of the period: one is always selected. */
+  protected readonly periodControl = new FormControl<PeriodPreset>('this_month', { nonNullable: true });
+  protected readonly period = toSignal(
+    this.periodControl.valueChanges.pipe(filter((value): value is PeriodPreset => !!value)),
+    {
+      initialValue: this.periodControl.value,
+    },
+  );
   protected readonly customStart = signal<Date | null>(null);
   protected readonly customEnd = signal<Date | null>(null);
 
@@ -160,6 +209,48 @@ export class Reports {
     };
   });
 
+  /** "Du 1er au 30 novembre 2026" (null: no expense at all). */
+  protected readonly rangeText = computed(() => {
+    const { from, to } = this.shownRange();
+    if (!from) return null;
+    const text = rangeLabel(from, to);
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  });
+  protected readonly previousText = computed(() => {
+    const previous = this.previous();
+    return previous ? rangeLabel(previous.from, previous.to) : '';
+  });
+  /** The total, with a smaller currency: "2 332,600" + "TND". */
+  protected readonly totalParts = computed(() => splitMoney(this.current().total, this.currency()));
+
+  /**
+   * Running totals for the pace chart. A period still in progress stops at
+   * today; the previous period starts on its own first day.
+   * While another period loads, the chart keeps the last data: it is updated
+   * in place rather than destroyed and created again.
+   */
+  protected readonly pace = linkedSignal<PaceData | null | undefined, PaceData | null>({
+    source: () => (this.loading() ? undefined : this.computePace()),
+    computation: (data, previous) => (data === undefined ? (previous?.value ?? null) : data),
+  });
+
+  private computePace(): PaceData | null {
+    const { from, to } = this.shownRange();
+    if (!from || !this.transactions().length) return null;
+    const end = to < this.today ? to : this.today;
+    const days = dayCount({ from, to: addDays(end, 1) });
+    if (days < 2) return null;
+    const previousRange = this.periodsInfo().previous;
+    return {
+      from,
+      current: cumulativeByDay(this.transactions(), from, days),
+      previousFrom: previousRange?.from ?? null,
+      previous: previousRange?.from
+        ? cumulativeByDay(this.previousTransactions(), previousRange.from, dayCount(previousRange))
+        : null,
+    };
+  }
+
   // ---------- By category ----------
   protected readonly categories = computed(() => {
     const byId = this.categoryService.byId();
@@ -172,8 +263,9 @@ export class Reports {
       };
     });
   });
-  protected readonly maxShare = computed(() =>
-    Math.max(0, ...this.categories().map((r) => r.share)),
+  /** Longest bar: the largest amount of either period, so both read on the same scale. */
+  protected readonly categoryScale = computed(() =>
+    Math.max(1, ...this.categories().map((r) => Math.max(r.total, r.previousTotal))),
   );
 
   // ---------- Detail ----------

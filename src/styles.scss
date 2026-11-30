@@ -405,6 +405,18 @@ a {
 
 /* ---------- Printed version (reports: "Imprimer / PDF") ---------- */
 
+/* A4 with page numbers in the bottom margin (margin boxes: Chromium browsers). */
+@page {
+  size: A4;
+  margin: 14mm 12mm 16mm;
+
+  @bottom-right {
+    content: 'Page ' counter(page) ' sur ' counter(pages);
+    font: 8pt 'IBM Plex Sans', 'Segoe UI', sans-serif;
+    color: #5a5e67;
+  }
+}
+
 .print-only {
   display: none;
 }
