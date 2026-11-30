@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { Logo } from '../../../shared/logo/logo';
+import { Zellige } from '../../../shared/zellige/zellige';
 
 /** Example budgets shown on the brand panel: what the app does, in one glance. */
 const SAMPLE_BUDGETS = [
@@ -16,7 +17,7 @@ const SAMPLE_BUDGETS = [
  */
 @Component({
   selector: 'app-auth-layout',
-  imports: [Logo, MatIconModule],
+  imports: [Logo, MatIconModule, Zellige],
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })

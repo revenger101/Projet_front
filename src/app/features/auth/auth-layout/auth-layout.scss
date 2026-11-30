@@ -27,8 +27,6 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  width: 100%;
-  height: 100%;
   color: rgb(255 255 255 / 11%);
   // The pattern fades out behind the text, and is fully drawn in the far corner.
   mask-image: linear-gradient(160deg, transparent 20%, #000 90%);
