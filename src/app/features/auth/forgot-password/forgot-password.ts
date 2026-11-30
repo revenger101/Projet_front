@@ -2,56 +2,48 @@ import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AuthService, authErrorMessage } from '../../../core/auth/auth.service';
+import { AuthLayout } from '../auth-layout/auth-layout';
 
 @Component({
   selector: 'app-forgot-password',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatProgressBarModule],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayout, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
-    <main class="auth-page">
-      <mat-card class="auth-card" appearance="outlined">
-        @if (loading()) {
-          <mat-progress-bar mode="indeterminate" />
-        }
-        <mat-card-header>
-          <mat-card-title>Mot de passe oublié</mat-card-title>
-          <mat-card-subtitle>Recevez un lien de réinitialisation par email</mat-card-subtitle>
-        </mat-card-header>
-
-        <mat-card-content>
-          @if (sent()) {
-            <!-- Same message whether or not the account exists, so nobody can probe which emails are registered. -->
-            <p class="form-success" role="status">
-              Si un compte existe pour cette adresse, un email de réinitialisation vient d'être envoyé.
-            </p>
-          } @else {
-            <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-              <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Email</mat-label>
-                <input matInput type="email" formControlName="email" autocomplete="email" />
-                @if (form.controls.email.hasError('required')) {
-                  <mat-error>L'email est obligatoire.</mat-error>
-                } @else if (form.controls.email.hasError('email')) {
-                  <mat-error>Format d'email invalide.</mat-error>
-                }
-              </mat-form-field>
-              @if (error(); as message) {
-                <p class="form-error" role="alert">{{ message }}</p>
-              }
-              <button mat-flat-button type="submit" class="full-width" [disabled]="loading()">Envoyer le lien</button>
-            </form>
+    <app-auth-layout
+      heading="Mot de passe oublié"
+      lead="Indiquez votre email : nous vous envoyons un lien pour choisir un nouveau mot de passe."
+    >
+      @if (sent()) {
+        <!-- Same message whether or not the account exists, so nobody can probe which emails are registered. -->
+        <p class="auth-notice" role="status">
+          <mat-icon class="filled">mark_email_read</mat-icon>
+          <span>Si un compte existe pour cette adresse, un email de réinitialisation vient d'être envoyé.</span>
+        </p>
+      } @else {
+        <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Email</mat-label>
+            <input matInput type="email" formControlName="email" autocomplete="email" />
+            @if (form.controls.email.hasError('required')) {
+              <mat-error>L'email est obligatoire.</mat-error>
+            } @else if (form.controls.email.hasError('email')) {
+              <mat-error>Format d'email invalide.</mat-error>
+            }
+          </mat-form-field>
+          @if (error(); as message) {
+            <p class="form-error" role="alert">{{ message }}</p>
           }
-        </mat-card-content>
+          <button mat-flat-button type="submit" class="auth-submit full-width" [disabled]="loading()">
+            {{ loading() ? 'Envoi…' : 'Envoyer le lien' }}
+          </button>
+        </form>
+      }
 
-        <mat-card-actions class="auth-links">
-          <a mat-button routerLink="/login">Retour à la connexion</a>
-        </mat-card-actions>
-      </mat-card>
-    </main>
+      <p authFooter><a routerLink="/login">Retour à la connexion</a></p>
+    </app-auth-layout>
   `,
 })
 export class ForgotPassword {

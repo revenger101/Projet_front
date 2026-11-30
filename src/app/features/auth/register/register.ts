@@ -9,11 +9,11 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AuthService, authErrorMessage } from '../../../core/auth/auth.service';
+import { AuthLayout } from '../auth-layout/auth-layout';
 
 /** Group validator: password and confirmation must match. */
 const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null =>
@@ -21,7 +21,7 @@ const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors |
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatProgressBarModule],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayout, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './register.html',
 })
 export class Register {
@@ -38,6 +38,7 @@ export class Register {
     { validators: passwordsMatch },
   );
   protected readonly loading = signal(false);
+  protected readonly showPassword = signal(false);
   protected readonly error = signal<string | null>(null);
 
   async submit(): Promise<void> {

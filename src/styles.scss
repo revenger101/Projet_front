@@ -98,39 +98,69 @@ a {
   font: var(--mat-sys-body-medium);
 }
 
-/* ---------- Auth pages (login, register, forgot password, verify email) ---------- */
+/* ---------- Visitor pages (forms projected into AuthLayout) ---------- */
 
-.auth-page {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  box-sizing: border-box;
-  background: var(--mat-sys-surface-container);
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.auth-card {
-  width: 100%;
-  max-width: 420px;
-  overflow: hidden;
+/* "Mot de passe oublié ?" under the password field. */
+.auth-inline-link {
+  align-self: flex-end;
+  margin: -4px 0 12px;
+  font: var(--mat-sys-label-large);
+}
 
-  mat-card-header {
-    margin-bottom: 16px;
-  }
+.auth-submit.mat-mdc-button-base {
+  height: 48px;
+  margin-top: 4px;
+}
 
-  form {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+/* Separator before the demo account button. */
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  font: var(--mat-sys-label-medium);
+  color: var(--app-muted);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--app-line);
   }
 }
 
-.auth-links,
 .auth-actions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 8px;
+  margin-top: 24px;
+}
+
+/* Information block (email sent, email to verify). */
+.auth-notice {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--app-radius-md);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+  }
+
+  strong {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* ---------- Pages of the signed-in area ---------- */

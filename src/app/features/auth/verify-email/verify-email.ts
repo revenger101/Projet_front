@@ -1,42 +1,42 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService, authErrorMessage } from '../../../core/auth/auth.service';
+import { AuthLayout } from '../auth-layout/auth-layout';
 
 @Component({
   selector: 'app-verify-email',
-  imports: [MatButtonModule, MatCardModule, MatIconModule],
+  imports: [AuthLayout, MatButtonModule, MatIconModule],
   template: `
-    <main class="auth-page">
-      <mat-card class="auth-card" appearance="outlined">
-        <mat-card-header>
-          <mat-icon mat-card-avatar>mark_email_unread</mat-icon>
-          <mat-card-title>Vérifiez votre adresse email</mat-card-title>
-          <mat-card-subtitle>{{ auth.user()?.email }}</mat-card-subtitle>
-        </mat-card-header>
+    <app-auth-layout heading="Vérifiez votre adresse email">
+      <p class="auth-notice">
+        <mat-icon class="filled">mark_email_unread</mat-icon>
+        <span>
+          Un lien de vérification a été envoyé à <strong>{{ auth.user()?.email }}</strong>.
+          Cliquez dessus, puis revenez ici et appuyez sur « J'ai vérifié mon email ».
+        </span>
+      </p>
+      @if (info(); as message) {
+        <p class="form-success" role="status">{{ message }}</p>
+      }
+      @if (error(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
+      }
 
-        <mat-card-content>
-          <p>
-            Un lien de vérification vous a été envoyé. Cliquez dessus, puis revenez ici
-            et appuyez sur « J'ai vérifié mon email ».
-          </p>
-          @if (info(); as message) {
-            <p class="form-success" role="status">{{ message }}</p>
-          }
-          @if (error(); as message) {
-            <p class="form-error" role="alert">{{ message }}</p>
-          }
-        </mat-card-content>
+      <div class="auth-actions">
+        <button mat-flat-button type="button" class="auth-submit" (click)="check()" [disabled]="busy()">
+          J'ai vérifié mon email
+        </button>
+        <button mat-stroked-button type="button" class="auth-submit" (click)="resend()" [disabled]="busy()">
+          Renvoyer l'email
+        </button>
+      </div>
 
-        <mat-card-actions class="auth-actions">
-          <button mat-flat-button (click)="check()" [disabled]="busy()">J'ai vérifié mon email</button>
-          <button mat-button (click)="resend()" [disabled]="busy()">Renvoyer l'email</button>
-          <button mat-button (click)="logout()">Se déconnecter</button>
-        </mat-card-actions>
-      </mat-card>
-    </main>
+      <p authFooter>
+        Mauvaise adresse ? <button mat-button type="button" (click)="logout()">Se déconnecter</button>
+      </p>
+    </app-auth-layout>
   `,
 })
 export class VerifyEmail {
