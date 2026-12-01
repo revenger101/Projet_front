@@ -8,6 +8,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -181,6 +182,12 @@ export class TransactionService {
   async listRange(range: DateRange): Promise<Transaction[]> {
     const snapshot = await getDocs(this.rangeQuery(range));
     return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as Transaction);
+  }
+
+  /** One transaction read once (a notification opens it); null when it was deleted. */
+  async get(id: string): Promise<Transaction | null> {
+    const snapshot = await getDoc(doc(this.transactionsRef(this.requireUid()), id));
+    return snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as Transaction) : null;
   }
 
   /** `source` and `createdAt` are never changed by an edit (checked by the rules). */

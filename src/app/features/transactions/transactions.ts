@@ -1,6 +1,7 @@
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { DatePipe, formatDate } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -26,7 +27,7 @@ import {
   TransactionPage,
   TransactionService,
 } from '../../core/services/transaction.service';
-import { PERIOD_LABELS, PeriodPreset, periodRange } from '../../core/utils/dates';
+import { PERIOD_LABELS, PeriodPreset, dayLabel, periodRange } from '../../core/utils/dates';
 import { formatMoney } from '../../core/utils/money';
 import { normalizeText } from '../../core/utils/text';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
@@ -98,6 +99,8 @@ export class Transactions {
   /** Query parameters (?category=food&tag=vacances), bound by withComponentInputBinding(). */
   readonly category = input<string>();
   readonly tag = input<string>();
+  /** ?open=<id>: a notification about this expense opens it in the edit dialog. */
+  readonly open = input<string>();
 
   protected readonly service = inject(TransactionService);
   protected readonly categoryService = inject(CategoryService);
@@ -105,6 +108,27 @@ export class Transactions {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly transactionDialog = inject(TransactionDialogLauncher);
+  private readonly router = inject(Router);
+
+  constructor() {
+    effect(() => {
+      const id = this.open();
+      if (id) untracked(() => this.openFromLink(id));
+    });
+  }
+
+  /** Opens the expense of ?open=<id>, then drops the parameter (back does not reopen it). */
+  private async openFromLink(id: string): Promise<void> {
+    void this.router.navigate([], { queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    try {
+      const transaction = await this.service.get(id);
+      if (transaction) await this.transactionDialog.open({ transaction });
+      else this.snackBar.open('Cette dépense a été supprimée.', 'OK', { duration: 5000 });
+    } catch (error) {
+      console.error(error);
+      this.snackBar.open("La dépense n'a pas pu être ouverte.", 'OK', { duration: 5000 });
+    }
+  }
 
   protected readonly periodLabels = PERIOD_LABELS;
   protected readonly periods = Object.keys(PERIOD_LABELS) as PeriodPreset[];
@@ -218,7 +242,7 @@ export class Transactions {
       const key = formatDate(date, 'yyyy-MM-dd', 'fr');
       let group = groups.at(-1);
       if (group?.key !== key) {
-        group = { key, label: this.dayLabel(date), total: 0, items: [] };
+        group = { key, label: dayLabel(date), total: 0, items: [] };
         groups.push(group);
       }
       group.total += t.amount;
@@ -237,19 +261,6 @@ export class Transactions {
     () =>
       !!this.categoryFilter() || !!this.tagFilter() || this.period() !== 'all' || !!this.search(),
   );
-
-  private dayLabel(date: Date): string {
-    const today = new Date();
-    const days = Math.round(
-      (new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() -
-        new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()) /
-        86_400_000,
-    );
-    if (days === 0) return "Aujourd'hui";
-    if (days === 1) return 'Hier';
-    const format = date.getFullYear() === today.getFullYear() ? 'EEEE d MMMM' : 'EEEE d MMMM y';
-    return formatDate(date, format, 'fr');
-  }
 
   // ---------- Actions ----------
   protected nextPage(): void {

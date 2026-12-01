@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { PercentPipe, formatDate } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -48,6 +48,13 @@ interface BudgetRow {
 }
 
 /** "novembre 2026" -> "Novembre 2026" */
+/** "2026-11" → 1 November 2026; null when absent or malformed. */
+function parseMonth(value: string | undefined): Date | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(value ?? '');
+  if (!match || +match[2] < 1 || +match[2] > 12) return null;
+  return new Date(+match[1], +match[2] - 1, 1);
+}
+
 function monthLabel(month: Date): string {
   const label = formatDate(month, 'MMMM y', 'fr');
   return label.charAt(0).toUpperCase() + label.slice(1);
@@ -96,8 +103,10 @@ export class Budgets {
 
   // ---------- Selected month ----------
   private readonly currentMonth = startOfMonth(new Date());
-  /** First day of the selected month. */
-  protected readonly month = signal(this.currentMonth);
+  /** ?month=2026-11 (a notification about that month's budgets), bound by the router. */
+  readonly monthParam = input<string | undefined>(undefined, { alias: 'month' });
+  /** First day of the selected month: the one of the link, else the current one. */
+  protected readonly month = linkedSignal(() => parseMonth(this.monthParam()) ?? this.currentMonth);
   protected readonly key = computed(() => monthKey(this.month()));
   protected readonly label = computed(() => monthLabel(this.month()));
   protected readonly previousLabel = computed(() => monthLabel(addMonths(this.month(), -1)));
