@@ -2,8 +2,10 @@ import { Component, computed, inject, linkedSignal, signal, viewChild } from '@a
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { StepperSelectionEvent } from '@angular/cdk/stepper';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -33,6 +35,18 @@ import { TransactionService } from '../../core/services/transaction.service';
 import { CsvCell, downloadCsv, toCsv } from '../../core/utils/csv';
 import { addDays } from '../../core/utils/dates';
 
+/** Step names in the stepper header (hidden on phones, where they do not fit). */
+const STEP_LABELS = ['Fichier', 'Colonnes', 'Vérification', 'Terminé'];
+
+/** What each column may contain (step 1, "Format attendu"). */
+const FIELD_HINTS: Record<ImportField, string> = {
+  date: '28/11/2026 ou 2026-11-28',
+  amount: '85,450 ou 85.45 (positif)',
+  category: "Nom d'une de vos catégories",
+  description: 'Texte libre',
+  tags: 'Séparés par des virgules',
+};
+
 /** Lines shown in the previews and in the error report on screen. */
 const PREVIEW_ROWS = 5;
 const VALID_PREVIEW_ROWS = 10;
@@ -53,7 +67,6 @@ const ERRORS_SHOWN = 100;
     MoneyPipe,
     RouterLink,
     MatButtonModule,
-    MatCardModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
@@ -78,6 +91,19 @@ export class Import {
   protected readonly dateFormatLabels = DATE_FORMAT_LABELS;
   protected readonly maxRows = MAX_IMPORT_ROWS;
   protected readonly maxSizeMb = MAX_IMPORT_FILE_SIZE / 1024 / 1024;
+  protected readonly fieldHints = FIELD_HINTS;
+
+  /** Phones: numbered circles only, each step names itself in its heading. */
+  protected readonly compact = toSignal(
+    inject(BreakpointObserver)
+      .observe('(max-width: 599.98px)')
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+
+  protected stepLabel(index: number): string {
+    return this.compact() ? '' : STEP_LABELS[index];
+  }
 
   // ---------- Step 1: file ----------
   protected readonly fileName = signal('');
@@ -102,7 +128,7 @@ export class Import {
     this.hasHeader() ? this.rawRows().slice(1) : this.rawRows(),
   );
   /** File line number of the first data row. */
-  private readonly firstLine = computed(() => (this.hasHeader() ? 2 : 1));
+  protected readonly firstLine = computed(() => (this.hasHeader() ? 2 : 1));
   protected readonly preview = computed(() => this.dataRows().slice(0, PREVIEW_ROWS));
   protected readonly fileReady = computed(() => !this.fileError() && this.dataRows().length > 0);
 
@@ -249,7 +275,21 @@ export class Import {
     return this.categoryService.byId().get(id)?.name ?? '—';
   }
 
+  protected categoryColor(id: string): string | null {
+    return this.categoryService.byId().get(id)?.color ?? null;
+  }
+
+  /** What the first data line holds in the column chosen for `field`. */
+  protected sampleValue(field: ImportField): string {
+    const column = this.mapping()[field];
+    return column === null ? '' : (this.dataRows()[0]?.[column] ?? '').trim();
+  }
+
+  /** Index of the step shown (the header icons depend on it). */
+  protected readonly selectedStep = signal(0);
+
   protected onStepChange(event: StepperSelectionEvent): void {
+    this.selectedStep.set(event.selectedIndex);
     if (event.selectedIndex === 2) void this.checkDuplicates();
   }
 
@@ -332,5 +372,6 @@ export class Import {
     this.defaultCategoryId.set(null);
     this.skipDuplicates.set(true);
     this.stepper().reset();
+    this.selectedStep.set(0);
   }
 }

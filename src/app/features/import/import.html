@@ -1,54 +1,112 @@
 <div class="page-header">
   <div>
     <h1 class="page-title">Import CSV</h1>
-    <p class="subtitle">Importez vos dépenses depuis un fichier CSV (export bancaire, tableur…).</p>
+    <p class="subtitle">Ajoutez d'un coup les dépenses d'un relevé bancaire ou d'un tableur.</p>
   </div>
-  <button mat-stroked-button type="button" (click)="downloadTemplate()">
-    <mat-icon>description</mat-icon>
-    Télécharger un modèle
-  </button>
 </div>
 
-<mat-card appearance="outlined">
-  <mat-stepper linear labelPosition="bottom" (selectionChange)="onStepChange($event)">
-    <!-- ---------- 1. File ---------- -->
-    <mat-step label="Fichier" [completed]="fileReady()">
-      <label
-        class="dropzone"
-        [class.dragging]="dragging()"
-        (dragover)="$event.preventDefault(); dragging.set(true)"
-        (dragleave)="dragging.set(false)"
-        (drop)="onDrop($event)"
-      >
-        <mat-icon>upload_file</mat-icon>
-        <span class="dropzone-title">Glissez un fichier CSV ici ou <u>parcourez</u></span>
-        <span class="hint">
-          {{ maxRows | number }} lignes et {{ maxSizeMb }} Mo maximum · séparateur et encodage détectés
-          automatiquement
-        </span>
-        <input type="file" accept=".csv,.txt,text/csv" (change)="onFileInput($any($event.target))" />
-      </label>
-
-      @if (fileError()) {
-        <p class="form-error" role="alert">{{ fileName() }} : {{ fileError() }}</p>
+<div class="wizard">
+  <mat-stepper
+    linear
+    [labelPosition]="compact() ? 'end' : 'bottom'"
+    (selectionChange)="onStepChange($event)"
+  >
+    <!-- A check only for the steps already passed (Material would also check a
+         valid step not visited yet), never Material's pencil. -->
+    <ng-template matStepperIcon="edit" let-index="index">
+      @if (index < selectedStep()) {
+        <mat-icon>check</mat-icon>
+      } @else {
+        {{ index + 1 }}
       }
+    </ng-template>
+    <ng-template matStepperIcon="done" let-index="index">
+      @if (index < selectedStep()) {
+        <mat-icon>check</mat-icon>
+      } @else {
+        {{ index + 1 }}
+      }
+    </ng-template>
+
+    <!-- ---------- 1. File ---------- -->
+    <mat-step [label]="stepLabel(0)" aria-label="Fichier" [completed]="fileReady()">
+      <div class="step-head">
+        <span class="step-count">Étape 1 sur 4</span>
+        <h2 class="step-heading">Choisissez le fichier</h2>
+      </div>
+
+      <div class="file-layout">
+        <div class="file-main">
+          @if (fileReady()) {
+            @let info = fileInfo()!;
+            <div class="file-card">
+              <span class="file-icon"><mat-icon>description</mat-icon></span>
+              <span class="file-text">
+                <strong class="file-name">{{ fileName() }}</strong>
+                <span class="file-meta">
+                  {{ dataRows().length | number }} ligne{{ dataRows().length > 1 ? 's' : '' }}, séparateur
+                  {{ delimiterLabel(info.delimiter) }}, <span class="nowrap">{{ info.encoding }}</span>
+                </span>
+              </span>
+              <button mat-stroked-button type="button" class="change-file" (click)="otherFile.click()">
+                Changer de fichier
+              </button>
+              <input #otherFile type="file" hidden accept=".csv,.txt,text/csv" (change)="onFileInput(otherFile)" />
+            </div>
+            <mat-checkbox [checked]="hasHeader()" (change)="hasHeader.set($event.checked)">
+              La première ligne contient les noms des colonnes
+            </mat-checkbox>
+          } @else {
+            <label
+              class="dropzone"
+              [class.dragging]="dragging()"
+              (dragover)="$event.preventDefault(); dragging.set(true)"
+              (dragleave)="dragging.set(false)"
+              (drop)="onDrop($event)"
+            >
+              <span class="dropzone-icon"><mat-icon>upload_file</mat-icon></span>
+              <span class="dropzone-title">Déposez votre fichier CSV ici</span>
+              <span class="dropzone-or">ou</span>
+              <span class="dropzone-button">Parcourir les fichiers</span>
+              <span class="hint">{{ maxRows | number }} lignes et {{ maxSizeMb }} Mo maximum</span>
+              <input type="file" accept=".csv,.txt,text/csv" (change)="onFileInput($any($event.target))" />
+            </label>
+            @if (fileError()) {
+              <p class="form-error file-error" role="alert">
+                <mat-icon aria-hidden="true">error</mat-icon>
+                <span><strong>{{ fileName() }}</strong> : {{ fileError() }}</span>
+              </p>
+            }
+          }
+        </div>
+
+        <!-- What the file must look like: read before choosing it. -->
+        <aside class="format" [class.loaded]="fileReady()" aria-labelledby="format-title">
+          <h3 class="format-title" id="format-title">Format attendu</h3>
+          <p>Une dépense par ligne. Colonnes reconnues&nbsp;:</p>
+          <dl class="format-list">
+            @for (field of fields; track field) {
+              <div>
+                <dt>
+                  {{ fieldLabels[field] }}
+                  @if (requiredFields.has(field)) {
+                    <span class="required">obligatoire</span>
+                  }
+                </dt>
+                <dd>{{ fieldHints[field] }}</dd>
+              </div>
+            }
+          </dl>
+          <p>Le séparateur (« ; », « , » ou tabulation) et l'encodage sont détectés. L'export CSV des rapports se réimporte tel quel.</p>
+          <button mat-stroked-button type="button" (click)="downloadTemplate()">
+            <mat-icon>download</mat-icon>
+            Télécharger un modèle
+          </button>
+        </aside>
+      </div>
 
       @if (fileReady()) {
-        @let info = fileInfo()!;
-        <p class="file-summary">
-          <mat-icon>check_circle</mat-icon>
-          <span>
-            <strong>{{ fileName() }}</strong> · {{ dataRows().length | number }} ligne{{
-              dataRows().length > 1 ? 's' : ''
-            }}
-            · séparateur {{ delimiterLabel(info.delimiter) }} · {{ info.encoding }}
-          </span>
-        </p>
-        <mat-checkbox [checked]="hasHeader()" (change)="hasHeader.set($event.checked)">
-          La première ligne contient les noms des colonnes
-        </mat-checkbox>
-
-        <h3 class="step-title">Aperçu</h3>
+        <h3 class="sub-heading">Premières lignes du fichier</h3>
         <div class="table-scroll">
           <table class="simple-table">
             <thead>
@@ -72,33 +130,60 @@
       }
 
       <div class="step-actions">
-        <button mat-flat-button type="button" matStepperNext [disabled]="!fileReady()">Suivant</button>
+        <button mat-flat-button type="button" matStepperNext [disabled]="!fileReady()">
+          Associer les colonnes
+        </button>
       </div>
     </mat-step>
 
     <!-- ---------- 2. Column mapping ---------- -->
-    <mat-step label="Colonnes" [completed]="fileReady() && !mappingProblems().length">
-      <p class="hint">
-        Indiquez la colonne du fichier correspondant à chaque information. Les colonnes ont été devinées à
-        partir des en-têtes.
-      </p>
+    <mat-step [label]="stepLabel(1)" aria-label="Colonnes" [completed]="fileReady() && !mappingProblems().length">
+      <div class="step-head">
+        <span class="step-count">Étape 2 sur 4</span>
+        <h2 class="step-heading">Associez les colonnes</h2>
+        <p class="step-intro">Devinées à partir des en-têtes du fichier : vérifiez chaque ligne.</p>
+      </div>
 
-      <div class="mapping">
+      <div class="mapping" role="group" aria-label="Colonne du fichier pour chaque information">
+        <div class="mapping-head" aria-hidden="true">
+          <span>Information</span>
+          <span>Colonne du fichier</span>
+          <span class="col-sample">Exemple (ligne {{ firstLine() }})</span>
+        </div>
         @for (field of fields; track field) {
-          <mat-form-field subscriptSizing="dynamic">
-            <mat-label>{{ fieldLabels[field] }}{{ requiredFields.has(field) ? ' *' : '' }}</mat-label>
-            <mat-select [value]="mapping()[field]" (valueChange)="setColumn(field, $event)">
-              <mat-option [value]="null">— Ne pas importer —</mat-option>
-              @for (h of headers(); track $index) {
-                <mat-option [value]="$index">{{ h }}</mat-option>
+          @let sample = sampleValue(field);
+          <div class="mapping-row" [class.unmapped]="mapping()[field] === null">
+            <span class="field">
+              {{ fieldLabels[field] }}
+              @if (requiredFields.has(field)) {
+                <span class="required">obligatoire</span>
               }
-            </mat-select>
-          </mat-form-field>
+            </span>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="column-select">
+              <mat-select
+                [value]="mapping()[field]"
+                (valueChange)="setColumn(field, $event)"
+                [aria-label]="'Colonne pour ' + fieldLabels[field]"
+              >
+                <mat-option [value]="null">Ne pas importer</mat-option>
+                @for (h of headers(); track $index) {
+                  <mat-option [value]="$index">{{ h }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <span class="col-sample sample" [class.empty]="!sample">
+              @if (mapping()[field] === null) {
+                —
+              } @else {
+                {{ sample || '(vide)' }}
+              }
+            </span>
+          </div>
         }
       </div>
 
-      <div class="mapping">
-        <mat-form-field subscriptSizing="dynamic">
+      <div class="options">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Format des dates</mat-label>
           <mat-select [value]="dateFormat()" (valueChange)="dateFormat.set($event)">
             @for (f of dateFormats; track f) {
@@ -106,26 +191,31 @@
             }
           </mat-select>
         </mat-form-field>
-        <mat-form-field subscriptSizing="dynamic">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Catégorie par défaut</mat-label>
           <mat-select [value]="defaultCategoryId()" (valueChange)="defaultCategoryId.set($event)">
-            <mat-option [value]="null">Aucune (rejeter la ligne)</mat-option>
+            <mat-option [value]="null">Aucune : rejeter la ligne</mat-option>
             @for (c of categoryService.categories(); track c.id) {
-              <mat-option [value]="c.id">{{ c.name }}</mat-option>
+              <mat-option [value]="c.id">
+                <span class="option">
+                  <span class="dot" [style.background-color]="c.color"></span>
+                  {{ c.name }}
+                </span>
+              </mat-option>
             }
           </mat-select>
-          <mat-hint>Utilisée si la catégorie est vide ou inconnue</mat-hint>
+          <mat-hint>Pour une catégorie vide ou inconnue</mat-hint>
         </mat-form-field>
       </div>
 
       @if (mappingProblems().length) {
         <ul class="problems" role="alert">
           @for (p of mappingProblems(); track p) {
-            <li><mat-icon>error</mat-icon>{{ p }}</li>
+            <li><mat-icon aria-hidden="true">error</mat-icon>{{ p }}</li>
           }
         </ul>
       } @else {
-        <h3 class="step-title">Lecture des premières lignes</h3>
+        <h3 class="sub-heading">Lecture des premières lignes</h3>
         <div class="table-scroll">
           <table class="simple-table">
             <thead>
@@ -140,18 +230,26 @@
             <tbody>
               @for (r of sample().valid; track r.line) {
                 <tr>
-                  <td class="num">{{ r.line }}</td>
-                  <td>{{ r.date | date: 'dd/MM/yyyy' }}</td>
+                  <td class="num line">{{ r.line }}</td>
+                  <td>{{ r.date | date: 'd MMM y' }}</td>
                   <td>{{ r.description || '—' }}</td>
-                  <td>{{ categoryName(r.categoryId) }}{{ r.usedDefaultCategory ? ' (par défaut)' : '' }}</td>
-                  <td class="num">{{ r.amount | money: currency() }}</td>
+                  <td>
+                    <span class="option">
+                      <span class="dot" [style.background-color]="categoryColor(r.categoryId)"></span>
+                      {{ categoryName(r.categoryId) }}
+                      @if (r.usedDefaultCategory) {
+                        <span class="badge">par défaut</span>
+                      }
+                    </span>
+                  </td>
+                  <td class="num amount">{{ r.amount | money: currency() }}</td>
                 </tr>
               }
               @for (e of sample().errors; track e.line) {
                 <tr class="error-row">
-                  <td class="num">{{ e.line }}</td>
+                  <td class="num line">{{ e.line }}</td>
                   <td colspan="4">
-                    <span class="error-text"><mat-icon>error</mat-icon> {{ e.messages.join(' ') }}</span>
+                    <span class="error-text"><mat-icon aria-hidden="true">error</mat-icon> {{ e.messages.join(' ') }}</span>
                   </td>
                 </tr>
               }
@@ -169,28 +267,50 @@
     </mat-step>
 
     <!-- ---------- 3. Validation ---------- -->
-    <mat-step #checkStep label="Vérification" [completed]="imported() !== null">
+    <mat-step #checkStep [label]="stepLabel(2)" aria-label="Vérification" [completed]="imported() !== null">
       @let res = result();
-      <div class="counts" aria-live="polite">
-        <span class="count ok"><mat-icon>check_circle</mat-icon>{{ res.valid.length | number }} valide{{ res.valid.length > 1 ? 's' : '' }}</span>
-        <span class="count" [class.bad]="res.errors.length">
-          <mat-icon>{{ res.errors.length ? 'error' : 'check' }}</mat-icon>
-          {{ res.errors.length | number }} en erreur
-        </span>
-        @if (checkingDuplicates()) {
-          <span class="count"><mat-icon>hourglass_empty</mat-icon>Recherche des doublons…</span>
-        } @else if (duplicates().size) {
-          <span class="count warn"><mat-icon>content_copy</mat-icon>{{ duplicates().size | number }} doublon{{ duplicates().size > 1 ? 's' : '' }} probable{{ duplicates().size > 1 ? 's' : '' }}</span>
-        }
+      <div class="step-head">
+        <span class="step-count">Étape 3 sur 4</span>
+        <h2 class="step-heading">Vérifiez avant d'importer</h2>
       </div>
+
+      <dl class="results" aria-live="polite">
+        <div class="result ok">
+          <dt><mat-icon aria-hidden="true">check_circle</mat-icon>À importer</dt>
+          <dd class="result-value">{{ toImport().length | number }}</dd>
+          <dd class="result-note">sur {{ dataRows().length | number }} ligne{{ dataRows().length > 1 ? 's' : '' }}</dd>
+        </div>
+        <div class="result" [class.bad]="res.errors.length">
+          <dt><mat-icon aria-hidden="true">{{ res.errors.length ? 'error' : 'check' }}</mat-icon>En erreur</dt>
+          <dd class="result-value">{{ res.errors.length | number }}</dd>
+          <dd class="result-note">{{ res.errors.length ? 'ne seront pas importées' : 'aucune' }}</dd>
+        </div>
+        <div class="result" [class.warn]="duplicates().size">
+          <dt><mat-icon aria-hidden="true">content_copy</mat-icon>Doublons probables</dt>
+          @if (checkingDuplicates()) {
+            <dd class="result-value">…</dd>
+            <dd class="result-note">recherche en cours</dd>
+          } @else {
+            <dd class="result-value">{{ duplicates().size | number }}</dd>
+            <dd class="result-note">
+              @if (!duplicates().size) {
+                aucun déjà enregistré
+              } @else if (skipDuplicates()) {
+                ignorés
+              } @else {
+                seront importés
+              }
+            </dd>
+          }
+        </div>
+      </dl>
 
       @if (duplicateError()) {
         <p class="form-error" role="alert">{{ duplicateError() }}</p>
       }
       @if (duplicates().size) {
         <mat-checkbox [checked]="skipDuplicates()" (change)="skipDuplicates.set($event.checked)">
-          Ignorer les {{ duplicates().size | number }} lignes déjà présentes (même date, même montant, même
-          description)
+          Ignorer les lignes déjà enregistrées (même date, même montant, même description)
         </mat-checkbox>
       }
       @if (defaultCategoryCount()) {
@@ -205,29 +325,29 @@
       @if (res.errors.length) {
         <section class="report" aria-labelledby="errors-title">
           <div class="report-header">
-            <h3 class="step-title" id="errors-title">Rapport d'erreurs</h3>
+            <h3 class="sub-heading" id="errors-title">Lignes en erreur</h3>
             <button mat-button type="button" (click)="downloadErrorReport()">
               <mat-icon>download</mat-icon>
               Télécharger le rapport (CSV)
             </button>
           </div>
-          <p class="hint">Ces lignes ne seront pas importées. Corrigez le fichier puis importez-les à nouveau.</p>
+          <p class="hint">Corrigez-les dans le fichier, puis importez-le à nouveau : les lignes déjà importées seront reconnues comme doublons.</p>
           <div class="table-scroll errors">
             <table class="simple-table">
               <thead>
                 <tr>
                   <th scope="col" class="num">Ligne</th>
-                  <th scope="col">Erreurs</th>
-                  <th scope="col">Contenu</th>
+                  <th scope="col">Problème</th>
+                  <th scope="col" class="raw">Contenu</th>
                 </tr>
               </thead>
               <tbody>
                 @for (e of errorsShown(); track e.line) {
                   <tr>
-                    <td class="num">{{ e.line }}</td>
+                    <td class="num line">{{ e.line }}</td>
                     <td>
                       @for (m of e.messages; track $index) {
-                        <span class="error-text"><mat-icon>error</mat-icon> {{ m }}</span>
+                        <span class="error-text"><mat-icon aria-hidden="true">error</mat-icon> {{ m }}</span>
                       }
                     </td>
                     <td class="raw">{{ e.raw.join(' ; ') }}</td>
@@ -246,7 +366,7 @@
       }
 
       @if (toImport().length) {
-        <h3 class="step-title">Dépenses à importer</h3>
+        <h3 class="sub-heading">Dépenses à importer</h3>
         <div class="table-scroll">
           <table class="simple-table">
             <thead>
@@ -262,17 +382,26 @@
             <tbody>
               @for (r of validPreview(); track r.line) {
                 <tr>
-                  <td class="num">{{ r.line }}</td>
-                  <td>{{ r.date | date: 'dd/MM/yyyy' }}</td>
+                  <td class="num line">{{ r.line }}</td>
+                  <td>{{ r.date | date: 'd MMM y' }}</td>
                   <td>
                     {{ r.description || '—' }}
                     @if (duplicates().has(r.line)) {
-                      <span class="badge">doublon ?</span>
+                      <span class="badge warn">doublon ?</span>
                     }
                   </td>
-                  <td>{{ categoryName(r.categoryId) }}</td>
-                  <td>{{ r.tags.join(', ') }}</td>
-                  <td class="num">{{ r.amount | money: currency() }}</td>
+                  <td>
+                    <span class="option">
+                      <span class="dot" [style.background-color]="categoryColor(r.categoryId)"></span>
+                      {{ categoryName(r.categoryId) }}
+                    </span>
+                  </td>
+                  <td>
+                    @for (tag of r.tags; track tag) {
+                      <span class="tag">{{ tag }}</span>
+                    }
+                  </td>
+                  <td class="num amount">{{ r.amount | money: currency() }}</td>
                 </tr>
               }
             </tbody>
@@ -287,7 +416,7 @@
         @let p = progress();
         <div class="import-progress" aria-live="polite">
           <mat-progress-bar mode="determinate" [value]="p.total ? (p.done / p.total) * 100 : 0" />
-          <span class="hint">{{ p.done | number }} / {{ p.total | number }} enregistrées…</span>
+          <span class="hint">{{ p.done | number }} sur {{ p.total | number }} enregistrées…</span>
         </div>
       }
       @if (importError()) {
@@ -309,17 +438,21 @@
     </mat-step>
 
     <!-- ---------- 4. Done ---------- -->
-    <mat-step label="Terminé">
-      <div class="done">
-        <mat-icon>task_alt</mat-icon>
-        <p>
-          <strong>{{ imported() | number }} dépense{{ (imported() ?? 0) > 1 ? 's' : '' }} importée{{
+    <mat-step [label]="stepLabel(3)" aria-label="Terminé">
+      <div class="done" role="status">
+        <span class="done-icon"><mat-icon>check</mat-icon></span>
+        <h2 class="step-heading">
+          {{ imported() | number }} dépense{{ (imported() ?? 0) > 1 ? 's' : '' }} importée{{
             (imported() ?? 0) > 1 ? 's' : ''
-          }}.</strong>
+          }}
+        </h2>
+        <p class="hint">
+          Depuis {{ fileName() }}.
+          @if (result().errors.length) {
+            {{ result().errors.length | number }} ligne{{ result().errors.length > 1 ? 's' : '' }} en erreur
+            {{ result().errors.length > 1 ? "n'ont" : "n'a" }} pas été importée{{ result().errors.length > 1 ? 's' : '' }}.
+          }
         </p>
-        @if (result().errors.length) {
-          <p class="hint">{{ result().errors.length | number }} ligne(s) en erreur n'ont pas été importées.</p>
-        }
         <div class="step-actions center">
           <a mat-flat-button routerLink="/transactions">Voir mes dépenses</a>
           <button mat-stroked-button type="button" (click)="restart()">Importer un autre fichier</button>
@@ -327,4 +460,4 @@
       </div>
     </mat-step>
   </mat-stepper>
-</mat-card>
+</div>
