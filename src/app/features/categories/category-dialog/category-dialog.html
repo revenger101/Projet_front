@@ -2,14 +2,18 @@
 
 <form [formGroup]="form" (ngSubmit)="save()">
   <mat-dialog-content>
-    <div class="preview">
-      <span class="category-avatar" [style.background-color]="form.controls.color.value">
-        <mat-icon>{{ form.controls.icon.value }}</mat-icon>
+    <!-- How the category will look in the list of expenses. -->
+    <div class="preview" aria-hidden="true">
+      <span class="category-avatar" [style.background-color]="color()">
+        <mat-icon>{{ icon() }}</mat-icon>
       </span>
-      <span class="preview-name">{{ form.controls.name.value.trim() || 'Aperçu' }}</span>
+      <span class="preview-text">
+        <span class="preview-title">{{ name().trim() || 'Nom de la catégorie' }}</span>
+        <span class="preview-meta">Aperçu dans vos dépenses</span>
+      </span>
     </div>
 
-    <mat-form-field class="full-width">
+    <mat-form-field appearance="outline" class="full-width">
       <mat-label>Nom</mat-label>
       <input matInput formControlName="name" maxlength="40" autocomplete="off" cdkFocusInitial />
       @if (form.controls.name.hasError('required')) {
@@ -21,40 +25,48 @@
       }
     </mat-form-field>
 
-    <p class="section-label" id="color-label">Couleur</p>
-    <div class="swatches" role="group" aria-labelledby="color-label">
-      @for (color of colors; track color) {
-        <button
-          type="button"
-          class="swatch"
-          [class.selected]="form.controls.color.value === color"
-          [style.background-color]="color"
-          [attr.aria-label]="'Couleur ' + color"
-          [attr.aria-pressed]="form.controls.color.value === color"
-          (click)="form.controls.color.setValue(color)"
-        ></button>
-      }
-      <label class="swatch custom" matTooltip="Couleur personnalisée">
-        <input type="color" formControlName="color" aria-label="Couleur personnalisée" />
-        <mat-icon>colorize</mat-icon>
-      </label>
-    </div>
-
-    <p class="section-label" id="icon-label">Icône</p>
-    <div class="icons" role="group" aria-labelledby="icon-label">
-      @for (icon of icons; track icon) {
-        <button
-          type="button"
-          mat-icon-button
-          [class.selected]="form.controls.icon.value === icon"
-          [attr.aria-label]="'Icône ' + icon"
-          [attr.aria-pressed]="form.controls.icon.value === icon"
-          (click)="form.controls.icon.setValue(icon)"
+    <!-- Native radios: one tab stop, arrow keys move the choice. -->
+    <fieldset class="picker">
+      <legend>Couleur</legend>
+      <div class="swatches">
+        @for (c of colors; track c.value) {
+          <label class="swatch" [style.background-color]="c.value" [title]="c.name">
+            <input type="radio" class="visually-hidden" name="color" formControlName="color" [value]="c.value" [attr.aria-label]="c.name" />
+            <mat-icon class="check" aria-hidden="true">check</mat-icon>
+          </label>
+        }
+        <label
+          class="swatch custom"
+          [class.active]="customColor()"
+          [style.background-color]="customColor() ? color() : null"
+          title="Autre couleur"
         >
-          <mat-icon>{{ icon }}</mat-icon>
-        </button>
+          <input type="color" formControlName="color" aria-label="Autre couleur" />
+          <mat-icon aria-hidden="true">{{ customColor() ? 'check' : 'colorize' }}</mat-icon>
+        </label>
+      </div>
+      @if (lowContrast()) {
+        <p class="contrast-warning" role="status">
+          <mat-icon aria-hidden="true">contrast</mat-icon>
+          Couleur très claire : l'icône blanche sera difficile à voir. Choisissez une teinte plus foncée.
+        </p>
       }
-    </div>
+    </fieldset>
+
+    <fieldset class="picker">
+      <legend>Icône</legend>
+      @for (group of iconGroups; track group.label) {
+        <p class="group-label" aria-hidden="true">{{ group.label }}</p>
+        <div class="icons">
+          @for (i of group.icons; track i.name) {
+            <label class="icon-option" [title]="i.label" [style.--chosen]="color()">
+              <input type="radio" class="visually-hidden" name="icon" formControlName="icon" [value]="i.name" [attr.aria-label]="i.label" />
+              <mat-icon aria-hidden="true">{{ i.name }}</mat-icon>
+            </label>
+          }
+        </div>
+      }
+    </fieldset>
 
     @if (error()) {
       <p class="form-error" role="alert">{{ error() }}</p>
@@ -64,7 +76,7 @@
   <mat-dialog-actions align="end">
     <button mat-button type="button" mat-dialog-close>Annuler</button>
     <button mat-flat-button type="submit" [disabled]="saving()">
-      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+      {{ saving() ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Créer la catégorie' }}
     </button>
   </mat-dialog-actions>
 </form>

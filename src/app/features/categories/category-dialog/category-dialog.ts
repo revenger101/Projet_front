@@ -1,15 +1,16 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { CategoryService } from '../../../core/services/category.service';
 import { notBlank, uniqueCategoryName } from '../../../core/validators/category.validators';
 import { Category } from '../../../core/models';
-import { CATEGORY_COLORS, CATEGORY_ICONS } from '../category-options';
+import { whiteContrast } from '../../../core/utils/color';
+import { CATEGORY_COLORS, CATEGORY_ICON_GROUPS } from '../category-options';
 
 export interface CategoryDialogData {
   /** Category to edit; absent = create a new one. */
@@ -26,7 +27,6 @@ export interface CategoryDialogData {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatTooltipModule,
   ],
   templateUrl: './category-dialog.html',
   styleUrl: './category-dialog.scss',
@@ -37,7 +37,7 @@ export class CategoryDialog {
   protected readonly editing = inject<CategoryDialogData>(MAT_DIALOG_DATA).category;
 
   protected readonly colors = CATEGORY_COLORS;
-  protected readonly icons = CATEGORY_ICONS;
+  protected readonly iconGroups = CATEGORY_ICON_GROUPS;
   protected readonly saving = signal(false);
   protected readonly error = signal('');
 
@@ -51,11 +51,29 @@ export class CategoryDialog {
       ],
     ],
     color: [
-      this.editing?.color ?? CATEGORY_COLORS[0],
+      this.editing?.color ?? CATEGORY_COLORS[0].value,
       [Validators.required, Validators.pattern(/^#[0-9a-fA-F]{6}$/)],
     ],
     icon: [this.editing?.icon ?? 'category', Validators.required],
   });
+
+  // Live values for the preview and the pickers.
+  protected readonly name = toSignal(this.form.controls.name.valueChanges, {
+    initialValue: this.form.controls.name.value,
+  });
+  protected readonly color = toSignal(this.form.controls.color.valueChanges, {
+    initialValue: this.form.controls.color.value,
+  });
+  protected readonly icon = toSignal(this.form.controls.icon.valueChanges, {
+    initialValue: this.form.controls.icon.value,
+  });
+  /** A color picked with the color input, not one of the presets. */
+  protected readonly customColor = computed(() => {
+    const color = this.color().toLowerCase();
+    return !CATEGORY_COLORS.some((c) => c.value === color);
+  });
+  /** The white icon would be hard to see (WCAG: 3:1 for an icon). */
+  protected readonly lowContrast = computed(() => whiteContrast(this.color()) < 3);
 
   protected async save(): Promise<void> {
     if (this.form.invalid) {
