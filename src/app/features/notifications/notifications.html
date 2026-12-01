@@ -1,27 +1,29 @@
 <div class="page-header">
   <div>
     <h1 class="page-title">Notifications</h1>
-    <p class="subtitle">
-      {{ unreadCount() ? unreadCount() + ' non lue' + (unreadCount() > 1 ? 's' : '') : 'Tout est lu.' }}
-      · <a routerLink="/profile">Paramétrer les alertes</a>
-    </p>
+    <p class="subtitle">{{ unreadText() }}</p>
   </div>
-  <button mat-stroked-button type="button" [disabled]="!unreadCount() || markingAll()" (click)="markAllRead()">
-    <mat-icon>done_all</mat-icon>
-    Tout marquer comme lu
-  </button>
+  <div class="header-actions">
+    <a mat-button routerLink="/profile" class="settings-link">
+      <mat-icon>tune</mat-icon>
+      <span class="settings-label">Régler les alertes</span>
+    </a>
+    <button mat-stroked-button type="button" [disabled]="!unreadCount() || markingAll()" (click)="markAllRead()">
+      <mat-icon>done_all</mat-icon>
+      Tout marquer comme lu
+    </button>
+  </div>
 </div>
 
-<mat-button-toggle-group
-  class="filter"
-  aria-label="Afficher"
-  hideSingleSelectionIndicator
-  [value]="filter()"
-  (change)="setFilter($event.value)"
->
-  <mat-button-toggle value="all">Toutes</mat-button-toggle>
-  <mat-button-toggle value="unread">Non lues</mat-button-toggle>
-</mat-button-toggle-group>
+<mat-chip-listbox [formControl]="filterControl" aria-label="Notifications affichées" class="filter" hideSingleSelectionIndicator>
+  <mat-chip-option value="all">Toutes</mat-chip-option>
+  <mat-chip-option value="unread">
+    Non lues
+    @if (unreadCount()) {
+      <span class="chip-count">{{ unreadCount() }}</span>
+    }
+  </mat-chip-option>
+</mat-chip-listbox>
 
 <div class="progress-slot">
   @if (loading()) {
@@ -33,59 +35,82 @@
   <p class="form-error" role="alert">{{ errorMessage() }}</p>
 }
 
-@if (rows().length) {
-  <mat-card appearance="outlined">
+@for (group of groups(); track group.key) {
+  <section class="day" [attr.aria-labelledby]="'day-' + group.key">
+    <div class="day-head">
+      <h2 class="day-title" [id]="'day-' + group.key">{{ group.label }}</h2>
+      @if (group.unread) {
+        <span class="day-note">{{ group.unread }} non lue{{ group.unread > 1 ? 's' : '' }}</span>
+      }
+    </div>
+
     <ul class="list">
-      @for (row of rows(); track row.notification.id) {
-        <li class="item" [class.unread]="!row.notification.read">
-          <a class="link" [routerLink]="row.route" (click)="open(row.notification)">
-            <span class="type-icon" [class]="row.tone">
+      @for (row of group.rows; track row.notification.id) {
+        @let n = row.notification;
+        <li class="item" [class.unread]="!n.read">
+          <a
+            class="link"
+            [routerLink]="row.target.route"
+            [queryParams]="row.target.queryParams"
+            (click)="open(n)"
+          >
+            <span class="alert-icon" [class]="n.type" aria-hidden="true">
               <mat-icon>{{ row.icon }}</mat-icon>
             </span>
             <span class="body">
-              <span class="title">
-                @if (!row.notification.read) {
-                  <span class="dot" aria-hidden="true"></span>
-                  <span class="visually-hidden">Non lue :</span>
-                }
-                {{ row.title }}
+              <span class="head">
+                <span class="title">
+                  @if (!n.read) {
+                    <span class="dot" aria-hidden="true"></span>
+                    <span class="visually-hidden">Non lue :</span>
+                  }
+                  {{ row.title }}
+                </span>
+                <time class="time" [attr.datetime]="row.date.toISOString()">
+                  {{ row.relative ?? (row.date | date: 'HH:mm') }}
+                </time>
               </span>
-              <span class="message">{{ row.notification.message }}</span>
-              <time class="time" [attr.datetime]="row.date.toISOString()">
-                {{ row.relative ?? (row.date | date: 'd MMM y, HH:mm') }}
-              </time>
+              <span class="message">{{ n.message }}</span>
+              <span class="action">{{ row.target.action }}</span>
             </span>
           </a>
           <button
             mat-icon-button
             type="button"
-            [matTooltip]="row.notification.read ? 'Marquer comme non lue' : 'Marquer comme lue'"
-            [attr.aria-label]="row.notification.read ? 'Marquer comme non lue' : 'Marquer comme lue'"
-            (click)="setRead(row.notification, !row.notification.read)"
+            class="read-toggle"
+            [matTooltip]="n.read ? 'Marquer comme non lue' : 'Marquer comme lue'"
+            [attr.aria-label]="n.read ? 'Marquer comme non lue' : 'Marquer comme lue'"
+            (click)="setRead(n, !n.read)"
           >
-            <mat-icon>{{ row.notification.read ? 'mark_email_unread' : 'drafts' }}</mat-icon>
+            <mat-icon>{{ n.read ? 'mark_email_unread' : 'drafts' }}</mat-icon>
           </button>
         </li>
       }
     </ul>
-  </mat-card>
-
-  @if (hasMore()) {
-    <div class="more">
-      <button mat-button type="button" [disabled]="loading()" (click)="showMore()">Afficher plus</button>
+  </section>
+} @empty {
+  @if (!loading() && !errorMessage()) {
+    <div class="empty">
+      <span class="empty-icon" aria-hidden="true">
+        <mat-icon>{{ filterControl.value === 'unread' ? 'done_all' : 'notifications_none' }}</mat-icon>
+      </span>
+      @if (filterControl.value === 'unread') {
+        <p class="empty-title">Vous avez tout lu.</p>
+        <p class="hint">Les nouvelles alertes apparaîtront ici.</p>
+      } @else {
+        <p class="empty-title">Aucune notification pour l'instant.</p>
+        <p class="hint">
+          Vous serez prévenu quand un budget approche de sa limite, quand une dépense sort de
+          l'ordinaire et avant l'échéance d'une dépense planifiée.
+        </p>
+        <a mat-stroked-button routerLink="/profile">Choisir mes alertes</a>
+      }
     </div>
   }
-} @else if (!loading()) {
-  <mat-card appearance="outlined" class="empty">
-    <mat-icon>notifications_none</mat-icon>
-    @if (filter() === 'unread') {
-      <p>Aucune notification non lue.</p>
-    } @else {
-      <p>Aucune notification pour l'instant.</p>
-      <p class="hint">
-        Vous serez prévenu ici quand un budget approche de sa limite, quand une dépense sort de
-        l'ordinaire et avant l'échéance d'une dépense planifiée.
-      </p>
-    }
-  </mat-card>
+}
+
+@if (hasMore()) {
+  <div class="more">
+    <button mat-button type="button" [disabled]="loading()" (click)="showMore()">Afficher plus</button>
+  </div>
 }

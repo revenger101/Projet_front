@@ -1,59 +1,67 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { switchMap } from 'rxjs';
 import { LoadState, withLoadState } from '../../core/firebase/firestore-utils';
-import { AlertType, AppNotification } from '../../core/models';
+import { AppNotification } from '../../core/models';
 import {
   NotificationFilter,
   NotificationService,
 } from '../../core/services/notification.service';
-import { ALERT_LABELS, ALERT_ROUTES } from '../../core/utils/alerts';
+import { ALERT_ICONS, ALERT_LABELS, AlertTarget, alertTarget } from '../../core/utils/alerts';
+import { dayLabel } from '../../core/utils/dates';
 
 /** Notifications loaded per "Afficher plus". */
 const PAGE_SIZE = 20;
 
-/** Icon of each type; budget alerts also wear the status color (always with icon + label). */
-const ALERT_ICONS: Record<AlertType, { icon: string; tone: string }> = {
-  budget_exceeded: { icon: 'error', tone: 'status-exceeded' },
-  budget_threshold: { icon: 'warning', tone: 'status-warning' },
-  unusual: { icon: 'trending_up', tone: '' },
-  planned_due: { icon: 'event', tone: '' },
-};
-
 const relative = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' });
 
-/** "il y a 5 minutes", "il y a 3 heures", "hier"; null beyond 6 days (a date is shown instead). */
+/** "à l'instant", "il y a 5 minutes", "il y a 3 heures"; null past 12 hours (the time is shown). */
 function relativeTime(date: Date, now: Date): string | null {
   const minutes = Math.round((date.getTime() - now.getTime()) / 60_000);
   if (minutes > -1) return "à l'instant";
   if (minutes > -60) return relative.format(minutes, 'minute');
   const hours = Math.round(minutes / 60);
-  if (hours > -24) return relative.format(hours, 'hour');
-  const days = Math.round(hours / 24);
-  return days >= -6 ? relative.format(days, 'day') : null;
+  return hours > -12 ? relative.format(hours, 'hour') : null;
+}
+
+interface Row {
+  notification: AppNotification;
+  title: string;
+  icon: string;
+  target: AlertTarget;
+  date: Date;
+  relative: string | null;
+}
+
+interface DayGroup {
+  key: string;
+  label: string;
+  unread: number;
+  rows: Row[];
 }
 
 /**
- * Notification centre (spec 3.10): latest notifications in real time, unread
- * filter, mark as read. Clicking one opens the page it is about.
+ * Notification centre (spec 3.10): latest notifications in real time, grouped by
+ * day, unread filter, mark as read. Each one opens what it is about (the budgets of
+ * its month, the expense, the planned expenses).
  */
 @Component({
   selector: 'app-notifications',
   imports: [
     DatePipe,
+    ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
-    MatButtonToggleModule,
-    MatCardModule,
+    MatChipsModule,
     MatIconModule,
     MatProgressBarModule,
     MatTooltipModule,
@@ -66,8 +74,19 @@ export class Notifications {
   private readonly snackBar = inject(MatSnackBar);
   protected readonly unreadCount = this.service.unreadCount;
 
+  protected readonly filterControl = new FormControl<NotificationFilter>('all', { nonNullable: true });
   protected readonly filter = signal<NotificationFilter>('all');
-  protected readonly max = signal(PAGE_SIZE);
+
+  constructor() {
+    // Clicking the selected chip unselects it: select it again (after the
+    // listbox's own update, or it would undo this one).
+    this.filterControl.valueChanges.subscribe((value) => {
+      if (value) this.filter.set(value);
+      else queueMicrotask(() => this.filterControl.setValue(this.filter()));
+    });
+  }
+
+  protected readonly max = linkedSignal({ source: this.filter, computation: () => PAGE_SIZE });
   private readonly request = computed(() => ({ filter: this.filter(), max: this.max() }));
 
   private readonly state = toSignal(
@@ -90,25 +109,36 @@ export class Notifications {
   });
   protected readonly hasMore = computed(() => this.items().length >= this.max());
 
-  protected readonly rows = computed(() => {
+  /** Newest first, one group per day ("Aujourd'hui", "Hier", "samedi 28 novembre"). */
+  protected readonly groups = computed<DayGroup[]>(() => {
     const now = new Date();
-    return this.items().map((n) => {
+    const groups: DayGroup[] = [];
+    for (const n of this.items()) {
       const date = n.createdAt?.toDate() ?? now;
-      return {
+      const key = date.toDateString();
+      let group = groups.at(-1);
+      if (group?.key !== key) {
+        group = { key, label: dayLabel(date, now), unread: 0, rows: [] };
+        groups.push(group);
+      }
+      if (!n.read) group.unread++;
+      group.rows.push({
         notification: n,
         title: ALERT_LABELS[n.type] ?? 'Notification',
-        route: ALERT_ROUTES[n.type] ?? '/dashboard',
-        ...(ALERT_ICONS[n.type] ?? { icon: 'notifications', tone: '' }),
+        icon: ALERT_ICONS[n.type] ?? 'notifications',
+        target: alertTarget(n),
         date,
         relative: relativeTime(date, now),
-      };
-    });
+      });
+    }
+    return groups;
   });
 
-  protected setFilter(filter: NotificationFilter): void {
-    this.filter.set(filter);
-    this.max.set(PAGE_SIZE);
-  }
+  protected readonly unreadText = computed(() => {
+    const count = this.unreadCount();
+    if (!count) return 'Tout est lu.';
+    return count === 1 ? 'Une notification non lue.' : `${count} notifications non lues.`;
+  });
 
   protected showMore(): void {
     this.max.update((m) => m + PAGE_SIZE);
@@ -134,11 +164,8 @@ export class Notifications {
     this.markingAll.set(true);
     try {
       const count = await this.service.markAllRead();
-      this.snackBar.open(
-        `${count} notification${count > 1 ? 's' : ''} marquée${count > 1 ? 's' : ''} comme lue${count > 1 ? 's' : ''}.`,
-        'OK',
-        { duration: 3000 },
-      );
+      const s = count > 1 ? 's' : '';
+      this.snackBar.open(`${count} notification${s} marquée${s} comme lue${s}.`, 'OK', { duration: 3000 });
     } catch (error) {
       console.error(error);
       this.snackBar.open('La mise à jour a échoué.', 'OK', { duration: 5000 });
