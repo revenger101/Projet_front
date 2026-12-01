@@ -1,7 +1,9 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,9 +14,12 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { DEFAULT_PROFILE_SETTINGS } from '../../core/data/default-categories';
 import { AlertType, UserProfile } from '../../core/models';
 import { ProfileService } from '../../core/services/profile.service';
-import { ALERT_LABELS } from '../../core/utils/alerts';
-import { CURRENCY_NAMES } from '../../core/utils/money';
+import { THEME_LABELS, ThemeMode, ThemeService } from '../../core/theme/theme.service';
+import { ALERT_ICONS, ALERT_LABELS } from '../../core/utils/alerts';
+import { CURRENCY_NAMES, formatMoney, toMinorUnits } from '../../core/utils/money';
+import { initialsOf } from '../../core/utils/text';
 import { maxDecimals } from '../../core/validators/transaction.validators';
+import { injectResponsiveDialog } from '../../shared/dialog/responsive-dialog';
 import { CurrencyDialog } from './currency-dialog/currency-dialog';
 
 interface AlertOption {
@@ -22,16 +27,21 @@ interface AlertOption {
   description: string;
 }
 
+/** Amounts of the worked examples under the two settings, in major units. */
+const EXAMPLE_BUDGET = 500;
+const EXAMPLE_AVERAGE = 40;
+
 /**
  * Profile and alert settings (spec 3.10: "seuil de budget, activation par type d'alerte",
- * N of the unusual expense rule).
+ * N of the unusual expense rule), plus the theme of this device.
  */
 @Component({
   selector: 'app-profile',
   imports: [
+    DatePipe,
     ReactiveFormsModule,
+    RouterLink,
     MatButtonModule,
-    MatCardModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -43,20 +53,31 @@ interface AlertOption {
 })
 export class Profile {
   protected readonly profileService = inject(ProfileService);
+  protected readonly theme = inject(ThemeService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
+  private readonly dialogSize = injectResponsiveDialog();
   protected readonly currencyNames = CURRENCY_NAMES;
   protected readonly saving = signal(false);
   protected readonly labels = ALERT_LABELS;
+  protected readonly icons = ALERT_ICONS;
+
+  protected readonly themes: { mode: ThemeMode; icon: string; label: string }[] = [
+    { mode: 'system', icon: 'brightness_auto', label: THEME_LABELS.system },
+    { mode: 'light', icon: 'light_mode', label: THEME_LABELS.light },
+    { mode: 'dark', icon: 'dark_mode', label: THEME_LABELS.dark },
+  ];
+
+  protected readonly initials = computed(() => {
+    const profile = this.profileService.profile();
+    return initialsOf(profile?.displayName, profile?.email);
+  });
 
   protected readonly alertOptions: AlertOption[] = [
-    { type: 'budget_threshold', description: 'Un budget du mois atteint le seuil ci-dessous.' },
+    { type: 'budget_threshold', description: "Un budget du mois atteint le seuil d'alerte." },
     { type: 'budget_exceeded', description: 'Un budget du mois dépasse 100 %.' },
-    {
-      type: 'unusual',
-      description: 'Une nouvelle dépense dépasse N fois votre moyenne de la catégorie sur 3 mois.',
-    },
-    { type: 'planned_due', description: 'Une dépense planifiée arrive à échéance dans 3 jours ou est en retard.' },
+    { type: 'unusual', description: 'Une nouvelle dépense est bien au-dessus de vos habitudes dans sa catégorie.' },
+    { type: 'planned_due', description: 'Une dépense planifiée est à payer dans 3 jours ou est en retard.' },
   ];
 
   private readonly fb = inject(NonNullableFormBuilder);
@@ -80,6 +101,36 @@ export class Profile {
       planned_due: true,
     }),
   });
+  private readonly formValue = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+
+  /** "Budget de 500 TND : alerte dès 400 TND" — the threshold read on an example. */
+  protected readonly thresholdExample = computed(() => {
+    const percent = Number(this.formValue().alertThreshold);
+    if (this.form.controls.alertThreshold.invalid || !percent) return '';
+    const currency = this.profileService.currency();
+    const budget = toMinorUnits(EXAMPLE_BUDGET, currency);
+    return (
+      `Pour un budget de ${formatMoney(budget, currency)}, alerte dès ` +
+      `${formatMoney(Math.round((budget * percent) / 100), currency)} dépensés.`
+    );
+  });
+
+  protected readonly unusualExample = computed(() => {
+    const factor = Number(this.formValue().unusualFactor);
+    if (this.form.controls.unusualFactor.invalid || !factor) return '';
+    const currency = this.profileService.currency();
+    const average = toMinorUnits(EXAMPLE_AVERAGE, currency);
+    return (
+      `Si vous dépensez en moyenne ${formatMoney(average, currency)} par achat dans une catégorie, ` +
+      `alerte au-delà de ${formatMoney(Math.round(average * factor), currency)}.`
+    );
+  });
+
+  protected readonly enabled = computed(() => ({
+    ...DEFAULT_PROFILE_SETTINGS.alertsEnabled,
+    ...this.formValue().alertsEnabled,
+  }));
+  protected readonly enabledCount = computed(() => Object.values(this.enabled()).filter(Boolean).length);
 
   protected readonly nameForm = this.fb.group({
     displayName: ['', [Validators.required, Validators.maxLength(60), Validators.pattern(/\S/)]],
@@ -124,16 +175,15 @@ export class Profile {
 
   protected changeCurrency(): void {
     this.dialog
-      .open<CurrencyDialog, void, number>(CurrencyDialog, { width: '560px', maxWidth: '95vw' })
+      .open<CurrencyDialog, void, number>(CurrencyDialog, { autoFocus: 'first-tabbable', ...this.dialogSize('560px') })
       .afterClosed()
       .subscribe((converted) => {
         if (converted === undefined) return;
         const currency = this.profileService.currency();
-        this.snackBar.open(
-          `Devise changée en ${currency} : ${converted} montant${converted > 1 ? 's' : ''} converti${converted > 1 ? 's' : ''}.`,
-          'OK',
-          { duration: 5000 },
-        );
+        const s = converted > 1 ? 's' : '';
+        this.snackBar.open(`Devise changée en ${currency} : ${converted} montant${s} converti${s}.`, 'OK', {
+          duration: 5000,
+        });
       });
   }
 
@@ -151,7 +201,7 @@ export class Profile {
         alertsEnabled: value.alertsEnabled,
       });
       this.form.markAsPristine();
-      this.snackBar.open('Paramètres des alertes enregistrés.', 'OK', { duration: 3000 });
+      this.snackBar.open('Réglages des alertes enregistrés.', 'OK', { duration: 3000 });
     } catch (error) {
       console.error(error);
       this.snackBar.open("L'enregistrement a échoué. Veuillez réessayer.", 'OK', { duration: 5000 });

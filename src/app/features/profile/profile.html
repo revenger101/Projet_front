@@ -1,5 +1,8 @@
 <div class="page-header">
-  <h1 class="page-title">Profil et alertes</h1>
+  <div>
+    <h1 class="page-title">Profil et alertes</h1>
+    <p class="subtitle">Votre compte, votre devise et ce qui vous est signalé.</p>
+  </div>
 </div>
 
 @let profile = profileService.profile();
@@ -8,94 +11,167 @@
   <mat-progress-bar mode="indeterminate" />
 } @else {
   <div class="layout">
-    <mat-card appearance="outlined" class="panel">
-      <h2 class="section-title">Compte</h2>
-
-      <form [formGroup]="nameForm" (ngSubmit)="saveName()">
-        <mat-form-field class="full">
-          <mat-label>Nom affiché</mat-label>
-          <input matInput formControlName="displayName" maxlength="60" autocomplete="name" />
-          @if (nameForm.controls.displayName.invalid) {
-            <mat-error>Le nom est obligatoire (60 caractères maximum).</mat-error>
-          }
-        </mat-form-field>
-        @if (nameForm.dirty) {
-          <div class="actions compact">
-            <button mat-button type="button" [disabled]="savingName()" (click)="cancelName()">Annuler</button>
-            <button mat-flat-button type="submit" [disabled]="savingName()">
-              {{ savingName() ? 'Enregistrement…' : 'Enregistrer le nom' }}
-            </button>
+    <div class="column">
+      <!-- ---------- Account ---------- -->
+      <section class="panel" aria-labelledby="account-title">
+        <h2 id="account-title" class="visually-hidden">Compte</h2>
+        <div class="who">
+          <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+          <div class="who-text">
+            <p class="who-name">{{ profile.displayName || 'Sans nom' }}</p>
+            <p class="who-line">{{ profile.email }}</p>
+            @if (profile.createdAt) {
+              <p class="who-line">Inscrit en {{ profile.createdAt.toDate() | date: 'MMMM y' }}</p>
+            }
           </div>
-        }
-      </form>
+        </div>
 
-      <dl class="account">
-        <dt>E-mail</dt>
-        <dd>{{ profile.email }}</dd>
-        <dt>Devise</dt>
-        <dd>{{ profile.currency }} · {{ currencyNames[profile.currency] }}</dd>
-      </dl>
-      <button mat-stroked-button type="button" class="currency-button" (click)="changeCurrency()">
-        <mat-icon>currency_exchange</mat-icon>
-        Changer de devise
-      </button>
-    </mat-card>
+        <form [formGroup]="nameForm" (ngSubmit)="saveName()">
+          <mat-form-field appearance="outline" class="full">
+            <mat-label>Nom affiché</mat-label>
+            <input matInput formControlName="displayName" maxlength="60" autocomplete="name" />
+            @if (nameForm.controls.displayName.invalid) {
+              <mat-error>Le nom est obligatoire (60 caractères maximum).</mat-error>
+            }
+          </mat-form-field>
+          @if (nameForm.dirty) {
+            <div class="actions compact">
+              <button mat-button type="button" [disabled]="savingName()" (click)="cancelName()">Annuler</button>
+              <button mat-flat-button type="submit" [disabled]="savingName()">
+                {{ savingName() ? 'Enregistrement…' : 'Enregistrer le nom' }}
+              </button>
+            </div>
+          }
+        </form>
 
-    <mat-card appearance="outlined" class="panel">
-      <h2 class="section-title">Alertes</h2>
-      <p class="hint">
-        Les alertes arrivent dans le centre de notifications (la cloche en haut de l'écran).
+        <div class="currency">
+          <span class="currency-code">{{ profile.currency }}</span>
+          <div class="currency-text">
+            <p class="currency-name">{{ currencyNames[profile.currency] }}</p>
+            <p class="muted">La devise de tous vos montants.</p>
+          </div>
+          <button mat-stroked-button type="button" (click)="changeCurrency()">
+            <mat-icon>currency_exchange</mat-icon>
+            Changer
+          </button>
+        </div>
+      </section>
+
+      <!-- ---------- Theme (this device only) ---------- -->
+      <section class="panel">
+        <fieldset class="themes">
+          <legend class="section-title">Apparence</legend>
+          <div class="theme-options">
+            @for (t of themes; track t.mode) {
+              <label class="theme-option">
+                <input
+                  type="radio"
+                  class="visually-hidden"
+                  name="theme"
+                  [value]="t.mode"
+                  [checked]="theme.mode() === t.mode"
+                  (change)="theme.setMode(t.mode)"
+                />
+                <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>
+                <span>{{ t.label }}</span>
+              </label>
+            }
+          </div>
+          <p class="muted">Enregistré sur cet appareil uniquement.</p>
+        </fieldset>
+      </section>
+    </div>
+
+    <!-- ---------- Alerts ---------- -->
+    <section class="panel" aria-labelledby="alerts-title">
+      <div class="panel-head">
+        <h2 id="alerts-title" class="section-title">Alertes</h2>
+        <span class="muted">{{ enabledCount() }} sur {{ alertOptions.length }} activées</span>
+      </div>
+      <p class="muted intro">
+        Elles arrivent dans le <a routerLink="/notifications">centre de notifications</a>, une seule fois
+        pour chaque budget, dépense ou échéance.
       </p>
 
       <form [formGroup]="form" (ngSubmit)="save()">
-        <fieldset formGroupName="alertsEnabled">
-          <legend>Recevoir une alerte quand…</legend>
+        <ul class="alerts" formGroupName="alertsEnabled">
           @for (option of alertOptions; track option.type) {
-            <div class="toggle-row">
-              <div class="toggle-text">
-                <span class="toggle-label" [id]="'label-' + option.type">{{ labels[option.type] }}</span>
-                <span class="toggle-hint" [id]="'desc-' + option.type">{{ option.description }}</span>
+            @let on = enabled()[option.type];
+            <li class="alert" [class.off]="!on">
+              <span class="alert-icon" [class]="option.type" aria-hidden="true">
+                <mat-icon>{{ icons[option.type] }}</mat-icon>
+              </span>
+              <div class="alert-text">
+                <span class="alert-label" [id]="'label-' + option.type">{{ labels[option.type] }}</span>
+                <span class="muted" [id]="'desc-' + option.type">{{ option.description }}</span>
               </div>
               <mat-slide-toggle
                 [formControlName]="option.type"
                 [aria-labelledby]="'label-' + option.type"
                 [aria-describedby]="'desc-' + option.type"
               />
-            </div>
+
+              <!-- The setting of the alert sits under it, shown while it is on. -->
+              @if (on && option.type === 'budget_threshold') {
+                <div class="setting">
+                  <mat-form-field appearance="outline" class="number-field">
+                    <mat-label>Seuil d'alerte</mat-label>
+                    <input
+                      matInput
+                      type="number"
+                      inputmode="numeric"
+                      [formControl]="form.controls.alertThreshold"
+                      min="1"
+                      max="100"
+                      step="1"
+                    />
+                    <span matTextSuffix class="nowrap">&nbsp;%</span>
+                    @if (form.controls.alertThreshold.invalid) {
+                      <mat-error>Un nombre entier entre 1 et 100.</mat-error>
+                    }
+                  </mat-form-field>
+                  <p class="example">{{ thresholdExample() }}</p>
+                </div>
+              }
+              @if (on && option.type === 'unusual') {
+                <div class="setting">
+                  <mat-form-field appearance="outline" class="number-field">
+                    <mat-label>Au-delà de</mat-label>
+                    <input
+                      matInput
+                      type="number"
+                      inputmode="decimal"
+                      [formControl]="form.controls.unusualFactor"
+                      min="1"
+                      max="20"
+                      step="0.5"
+                    />
+                    <span matTextSuffix class="nowrap">&nbsp;fois la moyenne</span>
+                    @if (form.controls.unusualFactor.invalid) {
+                      <mat-error>Entre 1 et 20, une décimale au plus.</mat-error>
+                    }
+                  </mat-form-field>
+                  <p class="example">
+                    {{ unusualExample() }} Moyenne de la catégorie sur 3 mois, à partir de 3 dépenses.
+                  </p>
+                </div>
+              }
+            </li>
           }
-        </fieldset>
-
-        <div class="row">
-          <mat-form-field>
-            <mat-label>Seuil d'alerte des budgets</mat-label>
-            <input matInput type="number" inputmode="numeric" formControlName="alertThreshold" min="1" max="100" step="1" />
-            <span matTextSuffix>&nbsp;%</span>
-            <mat-hint>80 % : alerte quand 80 % d'un budget est consommé.</mat-hint>
-            @if (form.controls.alertThreshold.invalid) {
-              <mat-error>Un nombre entier entre 1 et 100.</mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>Dépense inhabituelle au-delà de</mat-label>
-            <input matInput type="number" inputmode="decimal" formControlName="unusualFactor" min="1" max="20" step="0.5" />
-            <span matTextSuffix>&nbsp;× la moyenne</span>
-            <mat-hint>Moyenne de la catégorie sur les 3 derniers mois.</mat-hint>
-            @if (form.controls.unusualFactor.invalid) {
-              <mat-error>Entre 1 et 20, une décimale au plus.</mat-error>
-            }
-          </mat-form-field>
-        </div>
+        </ul>
 
         <div class="actions">
+          @if (form.dirty) {
+            <span class="muted unsaved">Modifications non enregistrées</span>
+          }
           <button mat-button type="button" [disabled]="form.pristine || saving()" (click)="cancel()">
             Annuler
           </button>
           <button mat-flat-button type="submit" [disabled]="form.pristine || saving()">
-            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer les alertes' }}
           </button>
         </div>
       </form>
-    </mat-card>
+    </section>
   </div>
 }
