@@ -35,13 +35,50 @@ export const ALERT_LABELS: Record<AlertType, string> = {
   planned_due: 'Échéance de dépense planifiée',
 };
 
-/** Page opened when the notification is clicked. */
-export const ALERT_ROUTES: Record<AlertType, string> = {
-  budget_threshold: '/budgets',
-  budget_exceeded: '/budgets',
-  unusual: '/transactions',
-  planned_due: '/planned',
+/** Icon of each type, shown in the notification centre and next to the settings. */
+export const ALERT_ICONS: Record<AlertType, string> = {
+  budget_threshold: 'warning',
+  budget_exceeded: 'error',
+  unusual: 'trending_up',
+  planned_due: 'event',
 };
+
+/** Where a notification leads, and the words of that link. */
+export interface AlertTarget {
+  route: string;
+  queryParams?: Record<string, string>;
+  action: string;
+}
+
+/**
+ * The page a notification is about, read back from its deterministic id:
+ * budget alerts open their month, an unusual expense opens that expense.
+ */
+export function alertTarget(notification: { id: string; type: AlertType }): AlertTarget {
+  const { id, type } = notification;
+  const rest = id.startsWith(type + '_') ? id.slice(type.length + 1) : '';
+  switch (type) {
+    case 'budget_threshold':
+    case 'budget_exceeded': {
+      const match = /^(\d{4})(\d{2})_/.exec(rest);
+      if (!match) return { route: '/budgets', action: 'Voir les budgets' };
+      const [, year, month] = match;
+      return {
+        route: '/budgets',
+        queryParams: { month: `${year}-${month}` },
+        action: `Voir les budgets de ${monthYear.format(new Date(+year, +month - 1, 1))}`,
+      };
+    }
+    case 'unusual':
+      return rest
+        ? { route: '/transactions', queryParams: { open: rest }, action: 'Voir la dépense' }
+        : { route: '/transactions', action: 'Voir les dépenses' };
+    case 'planned_due':
+      return { route: '/planned', action: 'Voir les dépenses planifiées' };
+    default:
+      return { route: '/dashboard', action: 'Voir le tableau de bord' };
+  }
+}
 
 const longDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
 const monthYear = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });

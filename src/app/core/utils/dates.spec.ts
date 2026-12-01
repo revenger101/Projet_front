@@ -1,5 +1,6 @@
 import {
   addMonths,
+  dayLabel,
   frenchDay,
   monthKey,
   periodRange,
@@ -84,5 +85,19 @@ describe('dates', () => {
       'du 1er décembre 2025 au 30 novembre 2026',
     );
     expect(rangeLabel(new Date(2026, 4, 3), new Date(2026, 4, 3, 18))).toBe('le 3 mai 2026');
+  });
+});
+
+describe('dayLabel', () => {
+  const today = new Date(2026, 11, 1, 9, 30);
+
+  it('names today and yesterday', () => {
+    expect(dayLabel(new Date(2026, 11, 1, 23, 59), today)).toBe("Aujourd'hui");
+    expect(dayLabel(new Date(2026, 10, 30, 0, 5), today)).toBe('Hier');
+  });
+
+  it('writes other days in full, with « 1er » and the year only when needed', () => {
+    expect(dayLabel(new Date(2026, 10, 28), today)).toBe('samedi 28 novembre');
+    expect(dayLabel(new Date(2025, 11, 1), today)).toBe('lundi 1er décembre 2025');
   });
 });

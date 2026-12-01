@@ -120,3 +120,17 @@ export function rangeLabel(from: Date, to: Date): string {
   }
   return `du ${day(from)} au ${day(to)} ${month(to)} ${year(to)}`;
 }
+
+const WEEKDAY_NAMES = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' });
+
+/**
+ * Heading of a day in a list: "Aujourd'hui", "Hier", "samedi 28 novembre",
+ * "lundi 1er décembre 2025" (the year only when it is not the current one).
+ */
+export function dayLabel(date: Date, today = new Date()): string {
+  const days = Math.round((startOfDay(today).getTime() - startOfDay(date).getTime()) / 86_400_000);
+  if (days === 0) return "Aujourd'hui";
+  if (days === 1) return 'Hier';
+  const label = `${WEEKDAY_NAMES.format(date)} ${frenchDay(date)} ${MONTH_NAMES.format(date)}`;
+  return date.getFullYear() === today.getFullYear() ? label : `${label} ${date.getFullYear()}`;
+}

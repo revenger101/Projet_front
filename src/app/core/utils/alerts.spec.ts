@@ -1,6 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 import { Budget, Category, PlannedExpense } from '../models';
 import {
+  alertTarget,
   budgetAlerts,
   plannedReminders,
   threeMonthsBefore,
@@ -105,5 +106,34 @@ describe('alerts', () => {
     expect(alerts[0].message).toContain('était à payer le 5 novembre');
     expect(alerts[1].message).toContain("aujourd'hui");
     expect(alerts[2].message).toContain('dans 3 jours');
+  });
+});
+
+describe('alertTarget', () => {
+  it('opens the month of a budget alert', () => {
+    expect(alertTarget({ id: 'budget_exceeded_202611_food', type: 'budget_exceeded' })).toEqual({
+      route: '/budgets',
+      queryParams: { month: '2026-11' },
+      action: 'Voir les budgets de novembre 2026',
+    });
+    expect(alertTarget({ id: 'budget_threshold_202601_my_cat', type: 'budget_threshold' }).queryParams).toEqual({
+      month: '2026-01',
+    });
+  });
+
+  it('opens the expense of an unusual alert', () => {
+    expect(alertTarget({ id: 'unusual_abc123', type: 'unusual' })).toEqual({
+      route: '/transactions',
+      queryParams: { open: 'abc123' },
+      action: 'Voir la dépense',
+    });
+  });
+
+  it('falls back to the page of the type when the id is not recognised', () => {
+    expect(alertTarget({ id: 'legacy', type: 'budget_exceeded' })).toEqual({
+      route: '/budgets',
+      action: 'Voir les budgets',
+    });
+    expect(alertTarget({ id: 'planned_due_p1_20261203', type: 'planned_due' }).route).toBe('/planned');
   });
 });

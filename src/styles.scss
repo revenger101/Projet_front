@@ -332,8 +332,7 @@ a {
   color: var(--status-exceeded);
 }
 
-/* Small color square of a category (tables, legends). */
-/* A tag shown as a small pill (reports, import). */
+/* A tag shown as a small pill (reports, import, categories). */
 .tag {
   display: inline-block;
   margin: 1px 4px 1px 0;
@@ -345,11 +344,44 @@ a {
   background: var(--mat-sys-surface-container-high);
 }
 
+/* Small color square of a category (tables, legends). */
 .swatch {
   flex: none;
   width: 12px;
   height: 12px;
   border-radius: 3px;
+}
+
+/* Icon of an alert type (notifications, profile): budget alerts wear the status colors,
+   always next to their title. */
+.alert-icon {
+  --tone: var(--mat-sys-primary);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--app-radius-sm);
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+
+  &.budget_threshold {
+    --tone: var(--status-warning);
+  }
+
+  &.budget_exceeded {
+    --tone: var(--status-exceeded);
+  }
+
+  &.unusual {
+    --tone: var(--mat-sys-tertiary);
+  }
+
+  .mat-icon {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+  }
 }
 
 /* ---------- Key figures (dashboard, reports) ---------- */
