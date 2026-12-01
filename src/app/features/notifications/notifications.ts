@@ -18,6 +18,8 @@ import {
 } from '../../core/services/notification.service';
 import { ALERT_ICONS, ALERT_LABELS, AlertTarget, alertTarget } from '../../core/utils/alerts';
 import { dayLabel } from '../../core/utils/dates';
+import { EmptyState } from '../../shared/empty-state/empty-state';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 
 /** Notifications loaded per "Afficher plus". */
 const PAGE_SIZE = 20;
@@ -57,6 +59,8 @@ interface DayGroup {
 @Component({
   selector: 'app-notifications',
   imports: [
+    EmptyState,
+    Skeleton,
     DatePipe,
     ReactiveFormsModule,
     RouterLink,

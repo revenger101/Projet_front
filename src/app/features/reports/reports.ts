@@ -40,6 +40,7 @@ import {
 import { filterByRange, percentChange, sumAmounts } from '../../core/utils/stats';
 import { Logo } from '../../shared/logo/logo';
 import { PaceChart } from './pace-chart';
+import { EmptyState } from '../../shared/empty-state/empty-state';
 
 /** Periods offered by the report, in display order, with their chip label. */
 const PERIODS: { value: PeriodPreset; label: string }[] = [
@@ -87,6 +88,7 @@ const isoDay = (date: Date) => formatDate(date, 'yyyy-MM-dd', 'fr');
 @Component({
   selector: 'app-reports',
   imports: [
+    EmptyState,
     DatePipe,
     DecimalPipe,
     NgTemplateOutlet,

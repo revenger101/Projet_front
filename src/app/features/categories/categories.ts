@@ -24,6 +24,8 @@ import {
   CategoryDeleteDialog,
   CategoryDeleteDialogData,
 } from './category-delete-dialog/category-delete-dialog';
+import { EmptyState } from '../../shared/empty-state/empty-state';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 
 /** One tile: the category and its current month. */
 interface CategoryTile {
@@ -47,6 +49,8 @@ interface CategoryTile {
 @Component({
   selector: 'app-categories',
   imports: [
+    EmptyState,
+    Skeleton,
     DecimalPipe,
     MoneyPipe,
     RouterLink,

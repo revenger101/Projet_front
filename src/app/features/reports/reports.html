@@ -264,7 +264,9 @@
         </tfoot>
       </table>
     } @else if (!loading()) {
-      <p class="placeholder">Aucune dépense sur cette période. Choisissez une autre période ci-dessus.</p>
+      <app-empty-state compact icon="date_range" heading="Aucune dépense sur cette période.">
+        Choisissez une autre période ci-dessus.
+      </app-empty-state>
     }
   </div>
 </section>

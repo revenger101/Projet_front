@@ -30,6 +30,8 @@ import { BudgetGauge } from '../../shared/budget-gauge/budget-gauge';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
 import { injectResponsiveDialog } from '../../shared/dialog/responsive-dialog';
 import { BudgetDialog, BudgetDialogData } from './budget-dialog/budget-dialog';
+import { EmptyState } from '../../shared/empty-state/empty-state';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 
 /** One category of the month, with or without a budget. */
 interface BudgetRow {
@@ -69,6 +71,8 @@ function monthLabel(month: Date): string {
 @Component({
   selector: 'app-budgets',
   imports: [
+    EmptyState,
+    Skeleton,
     PercentPipe,
     MoneyPipe,
     RouterLink,

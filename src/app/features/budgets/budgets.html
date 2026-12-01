@@ -117,16 +117,10 @@
         </p>
       }
     } @else {
-      <div class="empty">
-        <mat-icon>savings</mat-icon>
-        <div>
-          <p><strong>Aucun budget pour {{ label().toLowerCase() }}.</strong></p>
-          <p class="hint">
-            Fixez un plafond pour une catégorie ci-dessous, ou copiez les budgets de
-            {{ previousLabel().toLowerCase() }}.
-          </p>
-        </div>
-      </div>
+      <app-empty-state compact icon="savings" [heading]="'Aucun budget pour ' + label().toLowerCase() + '.'">
+        Fixez un plafond pour une catégorie ci-dessous, ou copiez les budgets de
+        {{ previousLabel().toLowerCase() }}.
+      </app-empty-state>
     }
   </section>
 
@@ -242,4 +236,6 @@
       </ul>
     </section>
   }
+} @else if (!errorMessage()) {
+  <app-skeleton variant="tiles" [count]="6" />
 }

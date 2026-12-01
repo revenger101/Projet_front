@@ -160,10 +160,10 @@
         }
       </ul>
     } @else if (!loading()) {
-      <div class="empty">
-        <p>Aucune dépense ce mois-ci.</p>
-        <button mat-stroked-button type="button" (click)="openCreate()">Ajouter une dépense</button>
-      </div>
+      <app-empty-state compact icon="category" heading="Aucune dépense ce mois-ci.">
+        La répartition par catégorie s'affichera dès la première.
+        <button emptyAction mat-stroked-button type="button" (click)="openCreate()">Ajouter une dépense</button>
+      </app-empty-state>
     }
   </mat-card>
 
@@ -194,10 +194,10 @@
         }
       </ul>
     } @else if (!loading()) {
-      <div class="empty">
-        <p>Vos dépenses apparaîtront ici dès la première saisie.</p>
-        <button mat-stroked-button type="button" (click)="openCreate()">Ajouter une dépense</button>
-      </div>
+      <app-empty-state compact icon="receipt_long" heading="Aucune dépense enregistrée.">
+        Vos dernières dépenses apparaîtront ici dès la première saisie.
+        <button emptyAction mat-stroked-button type="button" (click)="openCreate()">Ajouter une dépense</button>
+      </app-empty-state>
     }
   </mat-card>
 </div>

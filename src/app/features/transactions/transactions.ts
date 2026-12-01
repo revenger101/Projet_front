@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { DatePipe, formatDate } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -29,6 +29,8 @@ import {
 } from '../../core/services/transaction.service';
 import { PERIOD_LABELS, PeriodPreset, dayLabel, periodRange } from '../../core/utils/dates';
 import { formatMoney } from '../../core/utils/money';
+import { EmptyState } from '../../shared/empty-state/empty-state';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 import { normalizeText } from '../../core/utils/text';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
 import { TransactionDialogLauncher } from './transaction-dialog/transaction-dialog-launcher';
@@ -78,6 +80,9 @@ const sameFilters = (a: TransactionFilters, b: TransactionFilters) =>
 @Component({
   selector: 'app-transactions',
   imports: [
+    RouterLink,
+    EmptyState,
+    Skeleton,
     DatePipe,
     MoneyPipe,
     ToDatePipe,

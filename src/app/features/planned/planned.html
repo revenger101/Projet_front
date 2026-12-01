@@ -164,20 +164,14 @@
       </section>
     }
   } @else {
-    <section class="summary empty">
-      <mat-icon>event_repeat</mat-icon>
-      <div>
-        <h2 class="section-title">Rien de planifié</h2>
-        <p class="hint">
-          Ajoutez vos dépenses mensuelles (loyer, abonnements) ou ponctuelles (assurance, rentrée) :
-          elles apparaîtront ici avant leur échéance et dans le prévisionnel du mois.
-        </p>
-        <button mat-flat-button type="button" (click)="openCreate()">
-          <mat-icon>add</mat-icon>
-          Planifier une dépense
-        </button>
-      </div>
-    </section>
+    <app-empty-state icon="event_repeat" heading="Rien de planifié pour l'instant.">
+      Ajoutez vos dépenses mensuelles (loyer, abonnements) ou ponctuelles (assurance, rentrée) :
+      elles apparaîtront ici avant leur échéance et dans le prévisionnel du mois.
+      <button emptyAction mat-flat-button type="button" (click)="openCreate()">
+        <mat-icon>add</mat-icon>
+        Planifier une dépense
+      </button>
+    </app-empty-state>
   }
 
   <!-- ---------- Paid one-off expenses ---------- -->
@@ -221,4 +215,6 @@
       </ol>
     </section>
   }
+} @else if (!errorMessage()) {
+  <app-skeleton [count]="4" />
 }

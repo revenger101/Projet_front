@@ -26,7 +26,9 @@
     <p class="form-error" role="alert">{{ error() }}</p>
   }
 
-  @if (service.loaded()) {
+  @if (!service.loaded()) {
+    <app-skeleton variant="tiles" [count]="8" />
+  } @else {
     <ul class="grid">
       @for (tile of tiles(); track tile.category.id) {
         @let c = tile.category;
@@ -94,7 +96,13 @@
         </li>
       } @empty {
         <li class="empty">
-          <p>Aucune catégorie. Créez-en une pour classer vos dépenses.</p>
+          <app-empty-state icon="category" heading="Aucune catégorie.">
+            Créez-en une pour classer vos dépenses et leur fixer un budget.
+            <button emptyAction mat-flat-button type="button" (click)="openCreate()">
+              <mat-icon>add</mat-icon>
+              Nouvelle catégorie
+            </button>
+          </app-empty-state>
         </li>
       }
     </ul>
@@ -108,7 +116,9 @@
       <span class="note">Sur vos 200 dernières dépenses</span>
     }
   </div>
-  @if (transactionService.knownTags().length) {
+  @if (!transactionService.tagsLoaded()) {
+    <p class="hint">Chargement des tags…</p>
+  } @else if (transactionService.knownTags().length) {
     <ul class="tags" aria-label="Vos tags, du plus utilisé au moins utilisé">
       @for (stat of transactionService.knownTags(); track stat.tag) {
         <li>

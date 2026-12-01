@@ -28,6 +28,8 @@ import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog/co
 import { injectResponsiveDialog } from '../../shared/dialog/responsive-dialog';
 import { PayDialog, PayDialogData } from './pay-dialog/pay-dialog';
 import { PlannedDialog, PlannedDialogData } from './planned-dialog/planned-dialog';
+import { EmptyState } from '../../shared/empty-state/empty-state';
+import { Skeleton } from '../../shared/skeleton/skeleton';
 
 /** Paid one-off expenses shown under "Payées récemment". */
 const PAID_SHOWN = 10;
@@ -68,6 +70,8 @@ interface StripMark {
 @Component({
   selector: 'app-planned',
   imports: [
+    EmptyState,
+    Skeleton,
     DatePipe,
     MoneyPipe,
     RouterLink,

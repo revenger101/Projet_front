@@ -154,21 +154,6 @@ section + section {
   color: var(--status-good);
 }
 
-.empty {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 16px;
-
-  > mat-icon {
-    color: var(--mat-sys-primary);
-  }
-
-  .hint {
-    max-width: 520px;
-    margin-bottom: 16px;
-  }
-}
-
 /* ---------- Timeline ---------- */
 
 .group-title {

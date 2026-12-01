@@ -50,6 +50,7 @@ import { Zellige } from '../../shared/zellige/zellige';
 import { TransactionDialogLauncher } from '../transactions/transaction-dialog/transaction-dialog-launcher';
 import { CategoryBarChart, ChartItem } from './charts/category-bar-chart';
 import { MonthlyChart } from './charts/monthly-chart';
+import { EmptyState } from '../../shared/empty-state/empty-state';
 
 /** Months shown in the evolution chart (current month included). */
 const HISTORY_MONTHS = 12;
@@ -71,6 +72,7 @@ const RECENT_COUNT = 6;
 @Component({
   selector: 'app-dashboard',
   imports: [
+    EmptyState,
     DatePipe,
     DecimalPipe,
     PercentPipe,

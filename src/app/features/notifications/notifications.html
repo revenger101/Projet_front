@@ -89,23 +89,20 @@
     </ul>
   </section>
 } @empty {
-  @if (!loading() && !errorMessage()) {
-    <div class="empty">
-      <span class="empty-icon" aria-hidden="true">
-        <mat-icon>{{ filterControl.value === 'unread' ? 'done_all' : 'notifications_none' }}</mat-icon>
-      </span>
-      @if (filterControl.value === 'unread') {
-        <p class="empty-title">Vous avez tout lu.</p>
-        <p class="hint">Les nouvelles alertes apparaîtront ici.</p>
-      } @else {
-        <p class="empty-title">Aucune notification pour l'instant.</p>
-        <p class="hint">
-          Vous serez prévenu quand un budget approche de sa limite, quand une dépense sort de
-          l'ordinaire et avant l'échéance d'une dépense planifiée.
-        </p>
-        <a mat-stroked-button routerLink="/profile">Choisir mes alertes</a>
-      }
-    </div>
+  @if (loading()) {
+    <app-skeleton [count]="5" />
+  } @else if (!errorMessage()) {
+    @if (filterControl.value === 'unread') {
+      <app-empty-state icon="done_all" heading="Vous avez tout lu.">
+        Les nouvelles alertes apparaîtront ici.
+      </app-empty-state>
+    } @else {
+      <app-empty-state icon="notifications_none" heading="Aucune notification pour l'instant.">
+        Vous serez prévenu quand un budget approche de sa limite, quand une dépense sort de
+        l'ordinaire et avant l'échéance d'une dépense planifiée.
+        <a emptyAction mat-stroked-button routerLink="/profile">Choisir mes alertes</a>
+      </app-empty-state>
+    }
   }
 }
 

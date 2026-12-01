@@ -19,7 +19,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { Observable, catchError, of, switchMap } from 'rxjs';
+import { Observable, catchError, of, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { FIRESTORE } from '../firebase/firebase.providers';
 import { BATCH_LIMIT, BatchOperation, commitInChunks, listenToCollection } from '../firebase/firestore-utils';
@@ -120,7 +120,7 @@ export class TransactionService {
     return query(this.transactionsRef(this.requireUid()), ...constraints, orderBy('date', 'desc'));
   }
 
-  /** The user's latest transactions, in real time: source of the tag suggestions. */
+  /** The user's latest transactions, in real time: source of the tag suggestions (undefined while loading). */
   private readonly recent = toSignal(
     toObservable(this.auth.uid).pipe(
       switchMap((uid) =>
@@ -128,6 +128,7 @@ export class TransactionService {
           ? listenToCollection<Transaction>(
               query(this.transactionsRef(uid), orderBy('date', 'desc'), limit(RECENT_FOR_TAGS)),
             ).pipe(
+              startWith(undefined),
               catchError((error) => {
                 console.error('Recent transactions listener failed', error);
                 return of([]);
@@ -136,13 +137,16 @@ export class TransactionService {
           : of([]),
       ),
     ),
-    { initialValue: [] },
+    { initialValue: undefined },
   );
+
+  /** false until the latest transactions have arrived (the tags are not known yet). */
+  readonly tagsLoaded = computed(() => this.recent() !== undefined);
 
   /** Tags already used, most frequent first (autocomplete, tag filter, categories page). */
   readonly knownTags = computed<TagStat[]>(() => {
     const counts = new Map<string, number>();
-    for (const t of this.recent()) {
+    for (const t of this.recent() ?? []) {
       for (const tag of t.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
     }
     return [...counts]

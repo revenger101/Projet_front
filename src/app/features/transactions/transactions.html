@@ -218,17 +218,16 @@
       </section>
     }
   } @else if (hasFilters() || pageNumber() > 1) {
-    <div class="empty-state">
-      <mat-icon>search_off</mat-icon>
-      <p>Aucune dépense ne correspond à ces filtres.</p>
-      <button mat-stroked-button type="button" (click)="resetFilters()">Effacer les filtres</button>
-    </div>
+    <app-empty-state icon="search_off" heading="Aucune dépense ne correspond à ces filtres.">
+      Essayez une autre période ou un autre mot, ou repartez de toutes vos dépenses.
+      <button emptyAction mat-stroked-button type="button" (click)="resetFilters()">Effacer les filtres</button>
+    </app-empty-state>
   } @else {
-    <div class="empty-state">
-      <mat-icon>receipt_long</mat-icon>
-      <p>Aucune dépense pour l'instant.</p>
-      <button mat-flat-button type="button" (click)="openCreate()">Ajouter ma première dépense</button>
-    </div>
+    <app-empty-state icon="receipt_long" heading="Aucune dépense pour l'instant.">
+      Saisissez une dépense ou importez un relevé CSV : elles apparaîtront ici, jour par jour.
+      <button emptyAction mat-flat-button type="button" (click)="openCreate()">Ajouter ma première dépense</button>
+      <a emptyAction mat-stroked-button routerLink="/import">Importer un CSV</a>
+    </app-empty-state>
   }
 
   <!-- ---------- Pagination ---------- -->
@@ -260,4 +259,6 @@
       </div>
     </div>
   }
+} @else {
+  <app-skeleton [count]="6" />
 }
