@@ -1,9 +1,19 @@
-import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { filter, map, startWith } from 'rxjs';
+import { filter, map, pairwise, startWith } from 'rxjs';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -71,6 +81,8 @@ export class Shell {
   /** true once the page has scrolled: toolbar border, and on phones the page title replaces the brand. */
   protected readonly scrolled = signal(false);
   private readonly frame = viewChild(MatSidenavContent);
+  private readonly main = viewChild<ElementRef<HTMLElement>>('main');
+  private readonly injector = inject(Injector);
 
   /** Title of the current route (shown in the toolbar on phones). */
   protected readonly pageTitle = toSignal(
@@ -143,6 +155,18 @@ export class Shell {
         this.menuOpened.set(false);
       });
 
+    // Another page (not a change of its filters): the focus goes to its title, so a
+    // screen reader announces it and the next Tab starts in the page, not in the menu.
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        map((e) => e.urlAfterRedirects.split(/[?#]/)[0]),
+        pairwise(), // not on the first page: the skip link stays the first Tab stop
+        filter(([previous, next]) => previous !== next),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => afterNextRender(() => this.focusHeading(), { injector: this.injector }));
+
     effect((onCleanup) => {
       const frame = this.frame();
       if (!frame) return;
@@ -150,6 +174,21 @@ export class Shell {
       const sub = frame.elementScrolled().subscribe(() => this.scrolled.set(element.scrollTop > 56));
       onCleanup(() => sub.unsubscribe());
     });
+  }
+
+  /** « Aller au contenu »: skips the menu and the toolbar. */
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.focusHeading();
+  }
+
+  /** The page's h1, else the <main> itself. */
+  private focusHeading(): void {
+    const main = this.main()?.nativeElement;
+    if (!main) return;
+    const heading = main.querySelector<HTMLElement>('h1');
+    if (heading && !heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+    (heading ?? main).focus({ preventScroll: true });
   }
 
   protected addExpense(): void {

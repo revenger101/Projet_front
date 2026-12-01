@@ -1,9 +1,17 @@
+@use '@angular/material' as mat;
 @use './theme/theme';
 
 @include theme.color-scheme;
 
 html {
   @include theme.tokens;
+  // A visible ring on every focused Material control (keyboard only), in the brand color.
+  @include mat.strong-focus-indicators(
+    (
+      border-color: var(--mat-sys-primary),
+      border-width: 2px,
+    )
+  );
 }
 
 html,
@@ -56,6 +64,53 @@ a {
 ::selection {
   background: var(--mat-sys-primary-container);
   color: var(--mat-sys-on-primary-container);
+}
+
+/* Keyboard focus on our own controls; components may draw their own ring. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+/* A heading focused by the app after a navigation (read by screen readers): no ring. */
+h1[tabindex='-1']:focus,
+main[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* « Aller au contenu »: the first stop of the keyboard, shown only when focused. */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 10px 16px;
+  border: 2px solid var(--mat-sys-primary);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-card-raised);
+  color: var(--mat-sys-primary);
+  box-shadow: var(--app-shadow-2);
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: none;
+    outline: none;
+  }
+}
+
+/* The one load animation: a page settles in when it opens (not on filter changes,
+   the page component is kept). Off when reduced motion is asked for (below). */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+main.content > :not(router-outlet) {
+  animation: page-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

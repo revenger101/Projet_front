@@ -1,3 +1,5 @@
+<a class="skip-link no-print" href="#main" (click)="skipToContent($event)">Aller au contenu</a>
+
 <mat-sidenav-container class="shell">
   <mat-sidenav
     id="app-drawer"
@@ -79,7 +81,7 @@
       </button>
     </header>
 
-    <main class="content">
+    <main #main class="content" id="main" tabindex="-1">
       <router-outlet />
     </main>
 
