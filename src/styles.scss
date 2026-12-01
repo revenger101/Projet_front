@@ -75,6 +75,10 @@ a {
   width: 100%;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 /* Read by screen readers, not shown. */
 .visually-hidden {
   position: absolute;
@@ -329,6 +333,18 @@ a {
 }
 
 /* Small color square of a category (tables, legends). */
+/* A tag shown as a small pill (reports, import). */
+.tag {
+  display: inline-block;
+  margin: 1px 4px 1px 0;
+  padding: 0 8px;
+  border-radius: var(--app-radius-pill);
+  font: var(--mat-sys-label-medium);
+  line-height: 20px;
+  color: var(--app-muted);
+  background: var(--mat-sys-surface-container-high);
+}
+
 .swatch {
   flex: none;
   width: 12px;

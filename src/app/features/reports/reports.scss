@@ -389,17 +389,6 @@ figcaption {
   }
 }
 
-.tag {
-  display: inline-block;
-  margin: 1px 4px 1px 0;
-  padding: 0 8px;
-  border-radius: var(--app-radius-pill);
-  font: var(--mat-sys-label-medium);
-  line-height: 20px;
-  color: var(--app-muted);
-  background: var(--mat-sys-surface-container-high);
-}
-
 .more {
   display: flex;
   justify-content: center;
